@@ -4,3 +4,34 @@
 
 /* RAMEX cart logo */
 .brand{flex-shrink:0}.ramex-logo{display:block;width:190px;height:auto;max-height:68px;object-fit:contain}.footer-brand .ramex-logo{width:205px;max-height:72px}@media(max-width:620px){.ramex-logo{width:150px;max-height:54px}.footer-brand .ramex-logo{width:180px}}
+
+
+/* RAMEX live account, checkout and order dialogs */
+.modal-backdrop{position:fixed;inset:0;background:#123b5c88;z-index:30;display:flex;align-items:center;justify-content:center;padding:18px;overflow:auto}
+.ramex-modal{width:min(480px,100%);max-height:calc(100vh - 36px);overflow:auto;background:#fff;border-radius:14px;padding:25px;box-shadow:0 22px 70px #123b5c38}
+.checkout-modal{width:min(560px,100%)}
+.orders-modal{width:min(620px,100%)}
+.modal-heading{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e7f0f6;padding-bottom:16px;margin-bottom:18px}
+.modal-heading h2{font-family:Manrope,sans-serif;color:#234965;font-size:22px;margin:6px 0 0}
+.stack-form{display:flex;flex-direction:column;gap:14px}
+.stack-form label{display:flex;flex-direction:column;gap:6px;color:#496982;font-size:11px;font-weight:700}
+.stack-form input,.stack-form textarea{width:100%;border:1px solid #d9e9f4;border-radius:7px;padding:11px 12px;color:#254862;background:#fbfdff;outline-color:#78bfe8;font:inherit;font-size:12px;resize:vertical}
+.stack-form .primary-btn{width:100%;padding:13px;margin-top:4px}
+.modal-switch{font-size:11px;color:#7891a5;text-align:center;margin:18px 0 0}
+.modal-switch button{border:0;background:none;color:#208bc8;font-weight:800}
+.form-pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.payment-choice{border:1px solid #d9eaf5;background:#f3faff;border-radius:8px;padding:12px;display:flex;flex-direction:column;gap:5px;color:#315671;font-size:12px}
+.payment-choice span{font-weight:800;color:#2187c1}
+.payment-choice small{font-size:10px;color:#7d96a9;line-height:1.5}
+.checkout-total{display:flex;justify-content:space-between;padding:13px 0;border-top:1px solid #e8f0f6;color:#526f86;font-size:13px}
+.checkout-total b{color:#1e5278;font-size:17px}
+.order-list{display:flex;flex-direction:column}
+.order-row{display:grid;grid-template-columns:1fr 1fr auto;gap:12px;align-items:center;padding:14px 0;border-bottom:1px solid #edf3f7}
+.order-row b,.order-row strong,.order-row small{display:block}
+.order-row b{font-size:12px;color:#31536d}
+.order-row strong{font-size:12px;color:#2187c1}
+.order-row small{font-size:10px;color:#8aa0b1;margin-top:5px;text-transform:capitalize}
+.order-status{font-size:9px;color:#327eaa;background:#eaf6ff;border-radius:20px;padding:6px 9px;text-transform:capitalize}
+.newsletter-note{font-size:11px;color:#6f8da3;background:#f1f9ff;padding:14px 18px;border-radius:8px}
+.stack-form button:disabled{opacity:.65;cursor:wait}
+@media(max-width:620px){.ramex-modal{padding:19px}.form-pair{grid-template-columns:1fr}.order-row{grid-template-columns:1fr 1fr}.order-status{grid-column:1/-1;justify-self:start}}
