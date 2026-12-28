@@ -93,3 +93,9 @@
 .review-product-btn{display:block;margin:8px auto 0;font-size:11px;color:#3289bb}.review-product-btn:hover{text-decoration:underline}
 
 .order-item-tracking{margin-top:10px;padding:10px;border-radius:8px;background:#f8fbfd}.order-item-tracking>b{display:block;color:#56758d;font-size:10px;margin-bottom:7px}.order-item-tracking>div{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid #e8f0f5;font-size:10px;color:#42627a}.order-item-tracking>div span{font-weight:700}.order-item-tracking small{display:block;color:#8ca1b0;font-size:9px;margin-top:3px}
+
+
+/* RAMEX category commission schedule */
+.commission-rate-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px;margin:10px 0 16px}
+.commission-rate-list>div{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--border,#e5e7eb);border-radius:10px;background:var(--surface,#fff);font-size:13px}
+.commission-rate-list b{color:var(--primary,#155eef);white-space:nowrap}
