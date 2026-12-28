@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Search, ShoppingCart, UserRound, Menu, ChevronDown, Truck, ShieldCheck, Headphones, MapPin, Plus, Minus, X, ArrowRight, PackageCheck, Store, SlidersHorizontal, Star, Smartphone, Shirt, House, Sparkles, Dumbbell, Baby, BookOpen, Watch, LayoutGrid, LogOut, Package, RefreshCw } from 'lucide-react';
-import { createClient, User } from '@supabase/supabase-js';
+import { createClient, type User } from '@supabase/supabase-js';
 
 type Product = { id: string; name: string; category_id: string | null; category?: { name: string } | null; price: number; compare_at_price: number | null; stock_quantity: number; image_urls: string[]; description?: string | null; is_featured: boolean; };
 type Order = { id: string; order_number: string; total_amount: number; payment_status: string; order_status: string; created_at: string; };
@@ -151,7 +151,7 @@ export default function App() {
       <a className="brand" href="#" aria-label="RAMEX Online Shop home"><img className="ramex-logo" src={`${import.meta.env.BASE_URL}ramex-logo.svg`} alt="RAMEX Online Shop — Shop Smart. Live Better."/></a>
       <div className="search-wrap"><Search size={19}/><input value={search} onChange={e=>{setSearch(e.target.value); if(e.target.value) scrollToProducts();}} placeholder="Search products, brands and categories..."/><button onClick={scrollToProducts}>Search</button></div>
       <div className="header-actions">
-        <button className="header-action" onClick={()=>user ? setOrdersOpen(true) : setAuthOpen(true)}><UserRound/><span>{user ? (profileName || 'My Account') : 'My Account'}</span></button>
+        <button className="header-action" onClick={()=>user ? openOrders() : setAuthOpen(true)}><UserRound/><span>{user ? (profileName || 'My Account') : 'My Account'}</span></button>
         {user && <button className="header-action" onClick={signOut}><LogOut/><span>Sign out</span></button>}
         <button className="header-action cart-trigger" onClick={()=>setCartOpen(true)}><span className="cart-icon"><ShoppingCart/><i>{cartCount}</i></span><span>Cart</span></button>
       </div>
