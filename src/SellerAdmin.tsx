@@ -6,7 +6,8 @@ type Supplier = { id:string; user_id:string; business_name:string; contact_name:
 type Category = { id:string; name:string; commission_percent:number };
 type Listing = { id:string; name:string; price:number; stock_quantity:number; status:string };
 type AdminProduct = Listing & { supplier_profiles?:{business_name:string}|null };
-type AdminOrder = { id:string; order_number:string; recipient_name:string; phone:string; total_amount:number; payment_status:string; order_status:string };\ntype CommissionEntry = { id:string; order_id:string; supplier_id:string; gross_amount:number; commission_percent:number; commission_amount:number; seller_net_amount:number; status:string; supplier_profiles?:{business_name:string}|null; orders?:{order_number:string}|null };
+type AdminOrder = { id:string; order_number:string; recipient_name:string; phone:string; total_amount:number; payment_status:string; order_status:string };
+type CommissionEntry = { id:string; order_id:string; supplier_id:string; gross_amount:number; commission_percent:number; commission_amount:number; seller_net_amount:number; status:string; supplier_profiles?:{business_name:string}|null; orders?:{order_number:string}|null };
 type SellerFulfilment = {id:string;product_name:string;quantity:number;fulfillment_status:string;supplier_tracking_number:string|null;orders:{order_number:string;order_status:string;recipient_name:string;phone:string;delivery_address:string}|null};
 type Props = { onRequireAuth:()=>void };
 const url=import.meta.env.VITE_SUPABASE_URL;
