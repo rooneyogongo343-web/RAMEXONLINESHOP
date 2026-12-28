@@ -100,7 +100,7 @@ export default function App() {
         const {data,error} = await supabase.auth.signUp({email:authEmail,password:authPassword,options:{data:{full_name:authName}}});
         if(error) throw error;
         if(data.session && data.user) {
-          const {error:profileError} = await supabase.from('profiles').upsert({id:data.user.id,full_name:authName,role:'customer'},{onConflict:'id'});
+          const {error:profileError} = await supabase.from('profiles').upsert({id:data.user.id,full_name:authName,role:'customer'},{onConflict:'id',ignoreDuplicates:true});
           if(profileError) throw profileError;
           setAuthOpen(false); setNotice('Welcome to RAMEX. Your customer account is ready.');
         } else {
