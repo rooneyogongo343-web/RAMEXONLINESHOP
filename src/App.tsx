@@ -4,7 +4,8 @@ import { createClient, type User } from '@supabase/supabase-js';
 import SellerAdmin from './SellerAdmin';
 
 type Product = { id: string; name: string; category_id: string | null; category?: { name: string } | null; price: number; compare_at_price: number | null; stock_quantity: number; image_urls: string[]; description?: string | null; is_featured: boolean; };
-type Order = { id: string; order_number: string; total_amount: number; payment_status: string; order_status: string; created_at: string; };
+type Order = { id: string; order_number: string; total_amount: number; payment_status: string; order_status: string; created_at: string; recipient_name?: string; phone?: string; county?: string; town?: string; delivery_address?: string; tracking_number?: string | null; payment_method?: string; }; 
+type SavedAddress = { id:string; recipient_name:string; phone:string; county:string; town:string; estate:string|null; building:string|null; delivery_instructions:string|null; is_default:boolean; };
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
 const supabase = supabaseUrl && supabaseAnonKey ? createClient(supabaseUrl, supabaseAnonKey) : null;
@@ -39,6 +40,9 @@ export default function App() {
   const [paymentMethod, setPaymentMethod] = useState<'cash_on_delivery'|'flutterwave_card'>('cash_on_delivery');
   const [delivery, setDelivery] = useState({name:'',phone:'',county:'',town:'',address:'',note:''});
   const [orders, setOrders] = useState<Order[]>([]);
+  const [savedAddresses, setSavedAddresses] = useState<SavedAddress[]>([]);
+  const [saveAddress, setSaveAddress] = useState(false);
+  const [selectedAddressId, setSelectedAddressId] = useState('');
   const [ordersOpen, setOrdersOpen] = useState(false);
   const [orderLoading, setOrderLoading] = useState(false);
 
@@ -84,12 +88,26 @@ export default function App() {
   const add = (id: string) => { setCart(c => ({...c,[id]:Math.min(20,(c[id]||0)+1)})); setNotice('Added to your cart'); };
   const changeQty = (id: string, delta: number) => setCart(c => { const next={...c,[id]:Math.max(0,(c[id]||0)+delta)}; if(!next[id]) delete next[id]; return next; });
 
+  const loadSavedAddresses = async () => {
+    if (!user || !supabase) return;
+    const {data,error} = await supabase.from('customer_addresses').select('id,recipient_name,phone,county,town,estate,building,delivery_instructions,is_default').eq('customer_id',user.id).order('is_default',{ascending:false}).order('created_at',{ascending:false});
+    if (error) setNotice('Unable to load saved addresses.');
+    else setSavedAddresses((data || []) as SavedAddress[]);
+  };
+
+  const chooseSavedAddress = (id:string) => {
+    setSelectedAddressId(id);
+    const a = savedAddresses.find(x=>x.id===id);
+    if (!a) return;
+    setDelivery({name:a.recipient_name,phone:a.phone,county:a.county,town:a.town,address:[a.estate,a.building].filter(Boolean).join(', '),note:a.delivery_instructions||''});
+  };
+
   const openOrders = async () => {
     if (!user || !supabase) { setAuthOpen(true); return; }
     setOrdersOpen(true); setOrderLoading(true);
-    const {data,error} = await supabase.from('orders').select('id,order_number,total_amount,payment_status,order_status,created_at').eq('customer_id',user.id).order('created_at',{ascending:false});
+    const {data,error} = await supabase.from('orders').select('id,order_number,total_amount,payment_status,order_status,created_at,recipient_name,phone,county,town,delivery_address,tracking_number,payment_method').eq('customer_id',user.id).order('created_at',{ascending:false});
     if(error) setNotice('Unable to load your orders right now.');
-    setOrders((data || []) as Order[]); setOrderLoading(false);
+    setOrders((data || []) as Order[]); await loadSavedAddresses(); setOrderLoading(false);
   };
 
   const submitAuth = async (e: React.FormEvent) => {
@@ -168,6 +186,11 @@ export default function App() {
       setNotice(error.message);
     } else {
       const placed = Array.isArray(data) ? data[0] : data;
+      if (saveAddress && !selectedAddressId) {
+        const {error:addressError} = await supabase.from('customer_addresses').insert({customer_id:user.id,recipient_name:delivery.name,phone:delivery.phone,county:delivery.county,town:delivery.town,estate:delivery.address,delivery_instructions:delivery.note||null,is_default:savedAddresses.length===0});
+        if (addressError) setNotice('Order created, but address could not be saved: '+addressError.message);
+        else await loadSavedAddresses();
+      }
       if (paymentMethod === 'flutterwave_card') {
         const { data: payment, error: paymentError } = await supabase.functions.invoke('ramex-flutterwave', {
           body: { action: 'initialize', order_id: placed?.order_id }
@@ -220,12 +243,12 @@ export default function App() {
 
     {authOpen&&<div className="modal-backdrop" onClick={()=>setAuthOpen(false)}><section className="ramex-modal" onClick={e=>e.stopPropagation()}><div className="modal-heading"><div><span className="section-kicker">YOUR RAMEX ACCOUNT</span><h2>{authMode==='login'?'Welcome back':'Create your account'}</h2></div><button className="icon-btn" onClick={()=>setAuthOpen(false)}><X/></button></div><form onSubmit={submitAuth} className="stack-form">{authMode==='signup'&&<label>Full name<input required value={authName} onChange={e=>setAuthName(e.target.value)} placeholder="Your full name"/></label>}<label>Email address<input required type="email" value={authEmail} onChange={e=>setAuthEmail(e.target.value)} placeholder="you@example.com"/></label><label>Password<input required minLength={8} type="password" value={authPassword} onChange={e=>setAuthPassword(e.target.value)} placeholder="At least 8 characters"/></label><button className="primary-btn" disabled={authBusy}>{authBusy?'Please wait…':authMode==='login'?'Sign in':'Create account'}</button></form><p className="modal-switch">{authMode==='login'?'New to RAMEX?':'Already have an account?'} <button onClick={()=>setAuthMode(authMode==='login'?'signup':'login')}>{authMode==='login'?'Create an account':'Sign in'}</button></p></section></div>}
 
-    {checkoutOpen&&<div className="modal-backdrop" onClick={()=>setCheckoutOpen(false)}><section className="ramex-modal checkout-modal" onClick={e=>e.stopPropagation()}><div className="modal-heading"><div><span className="section-kicker">SECURE ORDER DETAILS</span><h2>Delivery & payment</h2></div><button className="icon-btn" onClick={()=>setCheckoutOpen(false)}><X/></button></div><form className="stack-form" onSubmit={placeOrder}><label>Recipient name<input required value={delivery.name} onChange={e=>setDelivery({...delivery,name:e.target.value})}/></label><label>Phone number<input required type="tel" value={delivery.phone} onChange={e=>setDelivery({...delivery,phone:e.target.value})} placeholder="07XX XXX XXX"/></label><div className="form-pair"><label>County<input required value={delivery.county} onChange={e=>setDelivery({...delivery,county:e.target.value})} placeholder="e.g. Nairobi"/></label><label>Town<input required value={delivery.town} onChange={e=>setDelivery({...delivery,town:e.target.value})}/></label></div><label>Estate, building & delivery address<textarea required rows={2} value={delivery.address} onChange={e=>setDelivery({...delivery,address:e.target.value})}/></label><label>Delivery instructions (optional)<textarea rows={2} value={delivery.note} onChange={e=>setDelivery({...delivery,note:e.target.value})}/></label><div className="payment-choice"><b>Choose payment method</b>
+    {checkoutOpen&&<div className="modal-backdrop" onClick={()=>setCheckoutOpen(false)}><section className="ramex-modal checkout-modal" onClick={e=>e.stopPropagation()}><div className="modal-heading"><div><span className="section-kicker">SECURE ORDER DETAILS</span><h2>Delivery & payment</h2></div><button className="icon-btn" onClick={()=>setCheckoutOpen(false)}><X/></button></div><form className="stack-form" onSubmit={placeOrder}>{savedAddresses.length>0&&<label>Use a saved delivery address<select value={selectedAddressId} onChange={e=>chooseSavedAddress(e.target.value)}><option value="">Enter a new address</option>{savedAddresses.map(a=><option key={a.id} value={a.id}>{a.recipient_name} · {a.town}, {a.county}{a.is_default?' (Default)':''}</option>)}</select></label>}<label>Recipient name<input required value={delivery.name} onChange={e=>setDelivery({...delivery,name:e.target.value})}/></label><label>Phone number<input required type="tel" value={delivery.phone} onChange={e=>setDelivery({...delivery,phone:e.target.value})} placeholder="07XX XXX XXX"/></label><div className="form-pair"><label>County<input required value={delivery.county} onChange={e=>setDelivery({...delivery,county:e.target.value})} placeholder="e.g. Nairobi"/></label><label>Town<input required value={delivery.town} onChange={e=>setDelivery({...delivery,town:e.target.value})}/></label></div><label>Estate, building & delivery address<textarea required rows={2} value={delivery.address} onChange={e=>setDelivery({...delivery,address:e.target.value})}/></label><label>Delivery instructions (optional)<textarea rows={2} value={delivery.note} onChange={e=>setDelivery({...delivery,note:e.target.value})}/></label><label className="save-address-option"><input type="checkbox" checked={saveAddress} onChange={e=>setSaveAddress(e.target.checked)}/> Save this delivery address to my RAMEX account</label><div className="payment-choice"><b>Choose payment method</b>
       <label className="payment-option"><input type="radio" name="ramex-payment" checked={paymentMethod==='cash_on_delivery'} onChange={()=>setPaymentMethod('cash_on_delivery')}/> <span><strong>Cash on Delivery</strong><small>Pay when your order arrives.</small></span></label>
       <label className="payment-option"><input type="radio" name="ramex-payment" checked={paymentMethod==='flutterwave_card'} onChange={()=>setPaymentMethod('flutterwave_card')}/> <span><strong>Debit / Credit Card</strong><small>Visa and Mastercard through Flutterwave secure checkout.</small></span></label>
       <small>Your card details are entered on Flutterwave, not stored by RAMEX.</small></div><div className="checkout-total"><span>Order total</span><b>{money(cartTotal)}</b></div><button className="primary-btn" disabled={checkoutBusy}>{checkoutBusy?'Processing…':paymentMethod==='flutterwave_card'?'Continue to secure card payment':'Place order · Cash on delivery'}</button></form></section></div>}
 
-    {ordersOpen&&<div className="modal-backdrop" onClick={()=>setOrdersOpen(false)}><section className="ramex-modal orders-modal" onClick={e=>e.stopPropagation()}><div className="modal-heading"><div><span className="section-kicker">CUSTOMER ACCOUNT</span><h2>My orders</h2></div><button className="icon-btn" onClick={()=>setOrdersOpen(false)}><X/></button></div>{orderLoading?<p>Loading your orders…</p>:orders.length?<div className="order-list">{orders.map(o=><article className="order-row" key={o.id}><div><b>{o.order_number}</b><small>{new Date(o.created_at).toLocaleDateString('en-KE')}</small></div><div><strong>{money(o.total_amount)}</strong><small>{o.order_status.replace(/_/g,' ')}</small></div><span className="order-status">{o.payment_status}</span></article>)}</div>:<div className="empty-results"><Package/><h3>No orders yet</h3><p>Your placed orders will appear here.</p></div>}</section></div>}
+    {ordersOpen&&<div className="modal-backdrop" onClick={()=>setOrdersOpen(false)}><section className="ramex-modal orders-modal" onClick={e=>e.stopPropagation()}><div className="modal-heading"><div><span className="section-kicker">CUSTOMER ACCOUNT</span><h2>My orders</h2></div><button className="icon-btn" onClick={()=>setOrdersOpen(false)}><X/></button></div><section className="saved-addresses"><h3>Saved delivery addresses</h3>{savedAddresses.length?savedAddresses.map(a=><div className="saved-address-row" key={a.id}><span><b>{a.recipient_name}</b><small>{a.phone} · {a.town}, {a.county} · {[a.estate,a.building].filter(Boolean).join(', ')}</small></span>{a.is_default&&<em>Default</em>}<button className="danger-btn" onClick={async()=>{const {error}=await supabase!.from('customer_addresses').delete().eq('id',a.id);if(error)setNotice(error.message);else{setSavedAddresses(xs=>xs.filter(x=>x.id!==a.id));setNotice('Saved address removed.');}}}>Remove</button></div>):<p>No saved addresses yet. Save one during checkout for faster future orders.</p>}</section>{orderLoading?<p>Loading your orders…</p>:orders.length?<div className="order-list">{orders.map(o=><article className="order-row" key={o.id}><div><b>{o.order_number}</b><small>{new Date(o.created_at).toLocaleDateString('en-KE')}</small></div><div><strong>{money(o.total_amount)}</strong><small>{o.order_status.replace(/_/g,' ')}</small></div><span className="order-status">{o.payment_status}</span></article>)}</div>:<div className="empty-results"><Package/><h3>No orders yet</h3><p>Your placed orders will appear here.</p></div>}</section></div>}
     {notice&&<div className="toast"><span>{notice}</span><button onClick={()=>setNotice('')}><X size={15}/></button></div>}
   </div>;
 }
