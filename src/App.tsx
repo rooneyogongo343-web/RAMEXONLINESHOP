@@ -95,6 +95,8 @@ export default function App() {
     else setSavedAddresses((data || []) as SavedAddress[]);
   };
 
+  useEffect(()=>{if(checkoutOpen&&user)loadSavedAddresses();},[checkoutOpen,user]);
+
   const chooseSavedAddress = (id:string) => {
     setSelectedAddressId(id);
     const a = savedAddresses.find(x=>x.id===id);
