@@ -73,3 +73,7 @@
 .payment-option strong{font-size:12px;color:#315671}
 .payment-option small{font-size:10px;color:#7d96a9;font-weight:400}
 .payment-choice .payment-option{color:#315671}
+
+
+/* Customer account: saved delivery addresses */
+.save-address-option{display:flex;align-items:center;gap:9px;padding:11px 12px;border:1px solid #dcecf7;border-radius:8px;background:#f5fbff;color:#55738c;font-size:12px;font-weight:600}.save-address-option input{accent-color:#258fd0;width:16px;height:16px}.saved-addresses{margin:8px 0 22px;padding:16px;border:1px solid #e2eef6;border-radius:10px;background:#f8fcff}.saved-addresses h3{margin:0 0 12px;color:#31536d;font-size:14px}.saved-addresses>p{color:#8199aa;font-size:11px}.saved-address-row{display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid #e6f0f6}.saved-address-row span{flex:1;min-width:0}.saved-address-row b,.saved-address-row small{display:block}.saved-address-row b{font-size:12px;color:#35556f}.saved-address-row small{font-size:10px;color:#839bad;margin-top:4px}.saved-address-row em{font-style:normal;color:#2389c4;background:#e6f5ff;padding:4px 7px;border-radius:5px;font-size:9px;font-weight:700}.saved-address-row button{border:1px solid #f1d6d6;background:#fff7f7;color:#bb6262;border-radius:6px;padding:6px 9px;font-size:10px;font-weight:700}
