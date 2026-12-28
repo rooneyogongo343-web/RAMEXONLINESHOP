@@ -126,6 +126,34 @@ export default function App() {
 
   const signOut = async () => { if(!supabase) return; await supabase.auth.signOut(); setOrders([]); setNotice('You have signed out.'); };
 
+  useEffect(() => {
+    if (!user || !supabase) return;
+    const params = new URLSearchParams(window.location.search);
+    const txRef = params.get('tx_ref');
+    const transactionId = params.get('transaction_id');
+    const status = params.get('status');
+    if (!txRef || !status) return;
+    let active = true;
+    (async () => {
+      if (transactionId) {
+        const { data, error } = await supabase.functions.invoke('ramex-flutterwave', {
+          body: { action: 'verify', tx_ref: txRef, transaction_id: transactionId }
+        });
+        if (!active) return;
+        if (error) setNotice('We could not verify the card payment yet. Please check My Orders shortly.');
+        else if (data?.success) setNotice('Card payment confirmed. Your RAMEX order is paid.');
+        else setNotice(data?.message || 'Payment was not confirmed. Your order remains unpaid.');
+      } else {
+        setNotice(status === 'cancelled' ? 'Card payment was cancelled. Your order remains unpaid.' : 'Card payment was not completed.');
+      }
+      params.delete('status'); params.delete('tx_ref'); params.delete('transaction_id');
+      const clean = window.location.pathname + (params.toString() ? '?' + params.toString() : '') + window.location.hash;
+      window.history.replaceState({}, '', clean);
+      openOrders();
+    })();
+    return () => { active = false; };
+  }, [user]);
+
   const placeOrder = async (e: React.FormEvent) => {
     e.preventDefault();
     if(!supabase || !user) { setCheckoutOpen(false); setAuthOpen(true); return; }
