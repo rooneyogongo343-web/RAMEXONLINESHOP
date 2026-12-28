@@ -99,3 +99,12 @@
 .commission-rate-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px;margin:10px 0 16px}
 .commission-rate-list>div{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--border,#e5e7eb);border-radius:10px;background:var(--surface,#fff);font-size:13px}
 .commission-rate-list b{color:var(--primary,#155eef);white-space:nowrap}
+
+
+/* RAMEX seller payout management */
+.payout-admin-row{align-items:flex-start}
+.payout-actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:7px;min-width:210px}
+.payout-actions input{width:190px;max-width:100%;border:1px solid #dce9f2;border-radius:7px;padding:8px;font-size:11px;color:#42627a}
+.payout-actions button{border:1px solid #d5e5ef;border-radius:7px;background:#f7fbfe;color:#27658c;padding:7px 10px;font-size:11px;font-weight:700}
+.payout-actions button.danger-btn{color:#b42318;background:#fff7f6;border-color:#f4d1cd}
+@media(max-width:620px){.payout-admin-row{display:block}.payout-actions{justify-content:flex-start;margin-top:10px;min-width:0}.payout-actions input{width:100%}}
