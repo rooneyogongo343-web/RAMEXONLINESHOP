@@ -35,3 +35,34 @@
 .newsletter-note{font-size:11px;color:#6f8da3;background:#f1f9ff;padding:14px 18px;border-radius:8px}
 .stack-form button:disabled{opacity:.65;cursor:wait}
 @media(max-width:620px){.ramex-modal{padding:19px}.form-pair{grid-template-columns:1fr}.order-row{grid-template-columns:1fr 1fr}.order-status{grid-column:1/-1;justify-self:start}}
+
+.seller-modal,.admin-modal{max-width:780px}
+.seller-admin-shortcuts{display:flex;justify-content:flex-end;gap:9px;margin:-18px 0 28px}
+.seller-admin-shortcuts button{display:inline-flex;align-items:center;gap:7px;border:1px solid #d9eaf7;background:#f3faff;color:#267eb4;border-radius:8px;padding:9px 12px;font-size:11px;font-weight:700;cursor:pointer}
+.seller-intro{font-size:12px;color:#6c879c;line-height:1.6}
+.form-hint{font-size:10px;color:#7892a5;line-height:1.5}
+.seller-status,.seller-products-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:8px 0 16px}
+.seller-status span{font-size:12px;color:#67849a}
+.status-pill{display:inline-flex;align-items:center;border-radius:20px;padding:6px 10px;font-size:9px;font-weight:800;text-transform:uppercase;background:#edf3f8;color:#547086}
+.status-pill.approved{background:#e5f8ee;color:#16834b}
+.status-pill.pending{background:#fff5df;color:#a36a0a}
+.status-pill.rejected,.status-pill.suspended{background:#fff0f0;color:#b43b3b}
+.seller-products-head h3,.seller-subtitle,.admin-section h3{font-size:14px;color:#234d6d;margin:18px 0 10px}
+.product-submit-form{padding:15px;background:#f5faff;border:1px solid #e2eff8;border-radius:12px}
+.seller-listings{margin-top:15px}
+.seller-listing,.admin-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid #eaf1f6}
+.seller-listing b,.seller-listing small,.admin-row b,.admin-row small{display:block}
+.seller-listing b,.admin-row b{font-size:12px;color:#31536d}
+.seller-listing small,.admin-row small{font-size:10px;color:#8098aa;margin-top:5px;line-height:1.4}
+.admin-modal{max-height:88vh;overflow:auto}
+.admin-head-actions,.admin-row-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.admin-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0 20px}
+.admin-stats>div{background:#f0f8ff;border:1px solid #e0effa;border-radius:10px;padding:13px}
+.admin-stats b,.admin-stats small{display:block}
+.admin-stats b{font-size:22px;color:#2187c1}
+.admin-stats small{font-size:10px;color:#6d879a}
+.admin-section{margin-top:20px}
+.admin-row-actions button{border:0;border-radius:7px;padding:7px 10px;background:#e8f5ff;color:#207eb7;font-size:10px;font-weight:700;cursor:pointer}
+.admin-row-actions button.danger-btn{background:#fff0f0;color:#b83b3b}
+.admin-row select{max-width:140px;padding:8px;border:1px solid #dce9f2;border-radius:8px;background:#fff;color:#385c75;font-size:10px}
+@media(max-width:620px){.admin-stats{grid-template-columns:repeat(3,1fr)}.admin-row{align-items:flex-start;flex-direction:column}.admin-row-actions{width:100%}.seller-modal,.admin-modal{padding:16px}.seller-admin-shortcuts{justify-content:flex-start;flex-wrap:wrap}}
