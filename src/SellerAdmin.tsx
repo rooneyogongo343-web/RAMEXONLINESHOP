@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { createClient, type User } from '@supabase/supabase-js';
-import { Store, ShieldCheck, X, RefreshCw, Upload, CheckCircle2 } from 'lucide-react';
+import { Store, ShieldCheck, X, RefreshCw } from 'lucide-react';
 
 type Supplier = { id:string; user_id:string; business_name:string; contact_name:string|null; phone:string|null; email:string|null; county:string|null; description:string|null; status:string; commission_rate:number };
 type Category = { id:string; name:string };
