@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 300" role="img" aria-labelledby="title desc">
+<title id="title">RAMEX Online Shop</title><desc id="desc">Blue shopping cart with shopping items and RAMEX Online Shop lettering.</desc>
+<defs><linearGradient id="blue" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#70cdfb"/><stop offset="1" stop-color="#147bc0"/></linearGradient><linearGradient id="dark" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#1a4c75"/><stop offset="1" stop-color="#102e4c"/></linearGradient></defs>
+<g transform="translate(18 12)">
+<path d="M18 30h28l25 125q4 18 24 18h150" fill="none" stroke="url(#blue)" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M64 62h210l-24 91H84z" fill="#eaf7ff" stroke="#258dcc" stroke-width="9" stroke-linejoin="round"/>
+<path d="M101 83h42v59h-42z" rx="5" fill="url(#blue)"/><path d="M153 95h39v47h-39z" fill="#173d60"/><path d="M200 84h34v58h-34z" fill="#72c7f3"/>
+<path d="M109 75l14-26h34l14 26M183 75l12-19h30l12 19" fill="none" stroke="#238bc9" stroke-width="8" stroke-linecap="round"/>
+<circle cx="108" cy="211" r="17" fill="#173d60"/><circle cx="108" cy="211" r="7" fill="#fff"/><circle cx="218" cy="211" r="17" fill="#173d60"/><circle cx="218" cy="211" r="7" fill="#fff"/>
+<path d="M35 18c42-17 81-16 111-1" fill="none" stroke="#79cef8" stroke-width="8" stroke-linecap="round"/>
+</g>
+<text x="320" y="151" font-family="Arial,Helvetica,sans-serif" font-size="112" font-weight="900" letter-spacing="-5" fill="url(#dark)">RAMEX</text>
+<path d="M326 171h430" stroke="#78c9f4" stroke-width="7" stroke-linecap="round"/>
+<rect x="320" y="190" width="435" height="58" rx="13" fill="url(#blue)"/>
+<text x="538" y="230" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="34" font-weight="800" letter-spacing="5" fill="#fff">ONLINE SHOP</text>
+<text x="538" y="281" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="18" font-weight="600" letter-spacing="2" fill="#587d98">SHOP SMART. LIVE BETTER.</text>
+</svg>
