@@ -120,6 +120,7 @@ async function loadSection(which){
    state.deliveryZones=z.data||[];state.categories=cats.data||[];state.pickupStations=stations.data||[];state.pickupStaff=staff.data||[];
    state.categoryRates=state.categories.map(x=>({category_id:x.id,name:x.name,commission_percent:Number(x.category_commission_rates?.[0]?.commission_percent??7),is_active:x.category_commission_rates?.[0]?.is_active??true}));
    renderOperations();
+   if(state.orders.length)renderOrders();
  }
  if(which==='promotions'){
    const [p,v,vr,dr]=await Promise.all([
