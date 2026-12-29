@@ -60,7 +60,7 @@ Deno.serve(async(req:Request)=>{
  }
  const reservation=reservations[0];
  const markFailed=async(reason:any)=>{
-  await fetch(`${url}/rest/v1/payment_transactions?id=eq.${encodeURIComponent(reservation.id)}`,{
+  await fetch(`${url}/rest/v1/payment_transactions?id=eq.${encodeURIComponent(reservation.id)}&status=eq.initiated`,{
    method:"PATCH",headers:{...adminHeaders,Prefer:"return=minimal"},
    body:JSON.stringify({status:"failed",provider_response:reason})
   });
