@@ -164,3 +164,22 @@
 .share-product-btn{min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:0 14px;border:1px solid #d7e1ef;border-radius:12px;background:#fff;color:#174a83;font:600 14px inherit;cursor:pointer;transition:background .18s ease,border-color .18s ease,transform .18s ease}
 .share-product-btn:hover{background:#eef5ff;border-color:#8db5e5;transform:translateY(-1px)}
 .share-product-btn:focus-visible{outline:3px solid rgba(35,112,190,.28);outline-offset:2px}
+
+
+/* Standalone RAMEX administrator portal */
+.admin-portal-page{min-height:100vh;background:#f3f7fc;color:#15324b;padding:0 0 48px}
+.admin-portal-top{min-height:72px;padding:14px clamp(18px,4vw,56px);background:#102f4a;color:#fff;display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap}
+.admin-portal-top>a:first-child{font-size:20px;font-weight:900;letter-spacing:.04em;color:#fff;text-decoration:none}
+.admin-portal-top a,.admin-portal-top button{color:#fff;text-decoration:none;font-weight:700;font-size:13px}
+.admin-portal-top span{color:#83c8ff;font-size:11px;letter-spacing:.12em;margin-left:8px}
+.admin-portal-top>div{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.admin-portal-top button{border:1px solid #ffffff55;background:#ffffff12;border-radius:8px;padding:8px 12px;cursor:pointer}
+.admin-portal-content{max-width:1440px;margin:0 auto;padding:28px clamp(14px,3vw,38px)}
+.admin-modal-standalone{width:100%;max-width:none;max-height:none;overflow:visible;background:transparent;box-shadow:none;padding:0;border-radius:0}
+.admin-modal-standalone>.modal-heading{background:#fff;padding:22px 24px;border:1px solid #e1eaf2;border-radius:14px;margin-bottom:20px}
+.admin-modal-standalone .admin-section{background:#fff;border:1px solid #e1eaf2;border-radius:14px;padding:20px;margin:0 0 18px}
+.admin-portal-login{max-width:480px;margin:9vh auto 0;background:#fff;border:1px solid #e1eaf2;border-radius:18px;padding:30px;box-shadow:0 18px 55px #15324b12}
+.admin-portal-login h1{font-size:28px;margin:10px 0}
+.admin-portal-login p{color:#63798b;line-height:1.6}
+.admin-portal-login .stack-form{margin-top:22px}
+@media(max-width:620px){.admin-portal-content{padding:16px 10px}.admin-modal-standalone>.modal-heading,.admin-modal-standalone .admin-section{padding:15px}.admin-portal-login{margin:32px 14px;padding:22px}.admin-portal-top{align-items:flex-start}}
