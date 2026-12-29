@@ -477,7 +477,8 @@ export default function App() {
     setCheckoutBusy(false);
   };
 
-  const route = window.location.pathname.replace(/\/+$/, '') || '/';
+  const appMode = import.meta.env.VITE_APP_MODE || 'shop';
+  const route = appMode === 'seller' ? '/seller' : appMode === 'pickup-staff' ? '/pickup-staff' : appMode === 'pickup-partner' ? '/pickup-partner' : appMode === 'admin' ? '/admin' : (window.location.pathname.replace(/\/+$/, '') || '/');
   if (route === '/admin') return <SellerAdmin onRequireAuth={()=>{}} standalone />;
   if (route === '/admin/pickup') return <PickupAdminPortal />;
   if (route === '/seller') return <SellerAdmin onRequireAuth={()=>{}} sellerPortal />;
