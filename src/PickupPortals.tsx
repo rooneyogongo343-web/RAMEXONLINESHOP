@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
+import type React from 'react';
 import { createClient, type User } from '@supabase/supabase-js';
 import { ArrowLeft, Store, MapPin, PackageCheck, ShieldCheck, RefreshCw, Copy, LogOut } from 'lucide-react';
 
