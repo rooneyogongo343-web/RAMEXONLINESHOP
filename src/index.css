@@ -304,3 +304,24 @@ footer{background:#17191d;color:#fff}
 .footer-bottom{border-color:#34363b;color:#a4a6ab}
 @media(max-width:900px){.hero{margin-left:18px;margin-right:18px;padding:42px 35px}.product-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.fashion-delivery-strip{margin-left:18px;margin-right:18px}}
 @media(max-width:620px){.hero{margin:14px 12px 0;padding:28px 22px;border-radius:2px}.hero h1{font-size:35px;letter-spacing:-1.5px}.fashion-delivery-strip{margin:12px 12px 0;padding:14px;text-align:left;justify-content:flex-start;gap:9px;font-size:10px}.fashion-delivery-strip i{display:none}.fashion-delivery-strip span{width:100%}.product-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.product-image{height:auto;aspect-ratio:4/4.8}.product-info{padding:10px}.fashion-variant-selects{gap:5px}.fashion-variant-selects select{padding:8px 4px;font-size:10px}.add-btn-label{font-size:11px}.share-product-btn{padding:0 8px}.product-card-actions{gap:6px}.fashion-benefits{margin-left:12px;margin-right:12px}.category-section{margin-top:42px}}
+
+/* RAMEX trust centre and listing review indicators */
+.ramex-reviewed-tag{display:inline-flex;align-items:center;gap:5px;width:max-content;margin-top:7px;padding:5px 8px;border:1px solid #cbd8ff;border-radius:2px;background:#f1f4ff;color:#244cc7;font-size:10px;font-weight:750;letter-spacing:.1px}
+.ramex-trust-centre{margin:48px auto 28px;padding:38px clamp(18px,4vw,48px);max-width:1240px;background:#f5f6f8;border:1px solid #e3e5e9;color:#202329}
+.ramex-trust-heading{max-width:720px;margin:0 auto 24px;text-align:center}
+.ramex-trust-heading h2{margin:8px 0;font-size:clamp(25px,3vw,34px);letter-spacing:-1px;color:#17191d}
+.ramex-trust-heading p{margin:0;color:#686d76;font-size:13px;line-height:1.7}
+.ramex-trust-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.ramex-trust-card{background:#fff;border:1px solid #e1e4e9;border-radius:3px;padding:0 16px}
+.ramex-trust-card summary{display:flex;align-items:center;gap:12px;min-height:82px;cursor:pointer;list-style:none}
+.ramex-trust-card summary::-webkit-details-marker{display:none}
+.ramex-trust-card summary:after{content:'+';margin-left:auto;color:#2457e6;font-size:22px;font-weight:400}
+.ramex-trust-card[open] summary:after{content:'−'}
+.ramex-trust-icon{display:grid;place-items:center;flex:0 0 40px;width:40px;height:40px;background:#eef1ff;color:#2457e6;border-radius:3px}
+.ramex-trust-card summary b,.ramex-trust-card summary small{display:block}
+.ramex-trust-card summary b{font-size:13px;color:#202329}
+.ramex-trust-card summary small{margin-top:4px;font-size:11px;color:#777d86}
+.ramex-trust-card>p{margin:0 0 17px 52px;color:#646a73;font-size:12px;line-height:1.75}
+.ramex-trust-note{margin-top:14px;padding:14px 16px;background:#fff;border-left:3px solid #2457e6;color:#606671;font-size:12px;line-height:1.7}
+.ramex-trust-note b{color:#202329}
+@media(max-width:620px){.ramex-trust-centre{margin:34px 12px 20px;padding:27px 14px}.ramex-trust-grid{grid-template-columns:1fr}.ramex-trust-card{padding:0 12px}.ramex-trust-card>p{margin-left:0}.ramex-reviewed-tag{font-size:9px}}
