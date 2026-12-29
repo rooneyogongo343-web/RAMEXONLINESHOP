@@ -56,7 +56,7 @@ jobs:
             echo "Building $APP_NAME ($APP_ID)"
             export VITE_APP_MODE="$MODE"
             npm run build
-            APP_ID="$APP_ID" APP_NAME="$APP_NAME" node -e "const fs=require('fs');const p=JSON.parse(fs.readFileSync('capacitor.config.json','utf8'));p.appId=process.env.APP_ID;p.appName=process.env.APP_NAME;fs.writeFileSync('capacitor.config.json',JSON.stringify(p,null,2)+'\\n')"
+            APP_ID="$APP_ID" APP_NAME="$APP_NAME" node -e "const fs=require('fs');const p=JSON.parse(fs.readFileSync('capacitor.config.json','utf8'));p.appId=process.env.APP_ID;p.appName=process.env.APP_NAME;fs.writeFileSync('capacitor.config.json',JSON.stringify(p,null,2))"
             npx cap sync android
             sed -i -E "s/applicationId \"[^\"]+\"/applicationId \"$APP_ID\"/; s/namespace \"[^\"]+\"/namespace \"$APP_ID\"/" android/app/build.gradle
             cat > android/app/src/main/res/values/strings.xml <<EOF
