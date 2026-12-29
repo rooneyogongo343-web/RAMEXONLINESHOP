@@ -12,7 +12,7 @@
 <body>
 <div class="shell">
 <header class="top"><div class="brand"><div class="mark">🛒</div><div>RAMEX <small>ADMIN CONTROL CENTRE</small></div></div><div class="topright"><span class="pill">PRIVATE ADMIN AREA</span><span id="userLabel">Not signed in</span><button id="logout" class="btn secondary hidden">Sign out</button></div></header>
-<div id="loginView" class="loginwrap"><form id="loginForm" class="login"><div class="brand"><div class="mark">🛒</div><div>RAMEX <small>ADMIN CONTROL CENTRE</small></div></div><h1>Administrator sign in</h1><p>Use your existing RAMEX administrator account. Access is checked against the secure admin role in Supabase.</p><div class="field"><label for="email">EMAIL ADDRESS</label><input id="email" type="email" autocomplete="username" required placeholder="admin@example.com"></div><div class="field"><label for="password">PASSWORD</label><input id="password" type="password" autocomplete="current-password" required placeholder="Your password"></div><button class="btn" id="loginButton">Sign in securely</button><div id="loginError" class="loginerror"></div></form></div>
+<div id="loginView" class="loginwrap"><form id="loginForm" class="login"><div class="brand"><div class="mark">🛒</div><div>RAMEX <small>ADMIN CONTROL CENTRE</small></div></div><h1>Administrator sign in</h1><p>Enter your administrator email and password each time you open this portal. Access is checked against your RAMEX admin role.</p><div class="field"><label for="email">EMAIL ADDRESS</label><input id="email" type="email" autocomplete="username" required placeholder="admin@example.com"></div><div class="field"><label for="password">PASSWORD</label><input id="password" type="password" autocomplete="current-password" required placeholder="Your password"></div><button class="btn" id="loginButton">Sign in securely</button><div id="loginError" class="loginerror"></div></form></div>
 <div id="appView" class="layout hidden">
 <aside><div class="navlabel">WORKSPACE</div><button class="navbtn active" data-section="overview"><span>▦</span> Overview</button><button class="navbtn" data-section="sellers"><span>♙</span> Sellers</button><button class="navbtn" data-section="products"><span>▣</span> Products</button><button class="navbtn" data-section="orders"><span>▤</span> Orders</button><button class="navbtn" data-section="payments"><span>◈</span> Payments</button><div class="asidefoot">RAMEX Marketplace<br>Kenya · KSh currency<br><br>Administrator actions are protected by Supabase Row Level Security.</div></aside>
 <main class="main"><div class="mobilebar"><button class="navbtn active" data-section="overview">Overview</button><button class="navbtn" data-section="sellers">Sellers</button><button class="navbtn" data-section="products">Products</button><button class="navbtn" data-section="orders">Orders</button><button class="navbtn" data-section="payments">Payments</button></div>
@@ -29,7 +29,7 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1';
 const SUPABASE_URL='https://kwjoffbxwzufimnlndws.supabase.co';
 const SUPABASE_ANON_KEY='sb_publishable_Wud-NXCnZnn6yY69TqW5jA_lDNGiNHf';
-const db=createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+const db=createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{auth:{persistSession:false,autoRefreshToken:true,detectSessionInUrl:false}});
 const $=id=>document.getElementById(id);
 const state={user:null,sellers:[],products:[],orders:[],payments:[]};
 const money=n=>'KSh '+Number(n||0).toLocaleString('en-KE',{maximumFractionDigits:2});
@@ -65,6 +65,6 @@ function renderOrders(){const q=$('orderSearch').value.toLowerCase();const a=sta
 async function updateOrder(id,statusValue){if(!confirm('Update order status to '+statusValue+'?'))return;const {error}=await db.from('orders').update({order_status:statusValue}).eq('id',id);if(error)return toast('Order update failed: '+error.message);toast('Order status updated.');await loadSection('orders');}
 function renderPayments(){const q=$('paymentSearch').value.toLowerCase();const a=state.payments.filter(x=>[x.provider,x.status,x.tx_ref,x.mpesa_receipt,x.provider_transaction_id].join(' ').toLowerCase().includes(q));$('paymentCount').textContent=a.length+' records';$('paymentTable').innerHTML=a.length?table(['Provider / reference','Amount','Phone / receipt','Status','Created'],a.map(x=>['<b>'+esc(x.provider)+'</b><span class="sub">'+esc(x.tx_ref||x.provider_transaction_id||x.id)+'</span>',money(x.amount),esc(x.phone||'—')+'<span class="sub">'+esc(x.mpesa_receipt||'')+'</span>',status(x.status),esc(new Date(x.created_at).toLocaleString('en-KE'))])):'<div class="empty">No payment transactions found.</div>';}
 ['sellerSearch','productSearch','orderSearch','paymentSearch'].forEach(id=>$(id).addEventListener('input',()=>({sellerSearch:renderSellers,productSearch:renderProducts,orderSearch:renderOrders,paymentSearch:renderPayments}[id])()));
-(async()=>{const {data}=await db.auth.getSession();if(data.session?.user)await enter(data.session.user);})();
+// Admin sessions are intentionally not restored after a page reload. A fresh password sign-in is required each visit.
 </script>
 </body></html>
