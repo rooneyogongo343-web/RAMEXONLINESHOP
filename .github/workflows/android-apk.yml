@@ -45,7 +45,7 @@ jobs:
       - name: Build five dedicated RAMEX apps
         env:
           VITE_SUPABASE_URL: https://kwjoffbxwzufimnlndws.supabase.co
-          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          VITE_SUPABASE_ANON_KEY: sb_publishable_Wud-NXCnZnn6yY69TqW5jA_lDNGiNHf
         run: |
           set -euo pipefail
           mkdir -p release-apks
@@ -56,7 +56,7 @@ jobs:
             echo "Building $APP_NAME ($APP_ID)"
             export VITE_APP_MODE="$MODE"
             npm run build
-            node -e "const fs=require('fs');const p=JSON.parse(fs.readFileSync('capacitor.config.json','utf8'));p.appId=process.env.APP_ID;p.appName=process.env.APP_NAME;fs.writeFileSync('capacitor.config.json',JSON.stringify(p,null,2)+'\n')" APP_ID="$APP_ID" APP_NAME="$APP_NAME"
+            APP_ID="$APP_ID" APP_NAME="$APP_NAME" node -e "const fs=require('fs');const p=JSON.parse(fs.readFileSync('capacitor.config.json','utf8'));p.appId=process.env.APP_ID;p.appName=process.env.APP_NAME;fs.writeFileSync('capacitor.config.json',JSON.stringify(p,null,2)+'\\n')"
             npx cap sync android
             sed -i -E "s/applicationId \"[^\"]+\"/applicationId \"$APP_ID\"/; s/namespace \"[^\"]+\"/namespace \"$APP_ID\"/" android/app/build.gradle
             cat > android/app/src/main/res/values/strings.xml <<EOF
