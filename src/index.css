@@ -183,3 +183,21 @@
 .admin-portal-login p{color:#63798b;line-height:1.6}
 .admin-portal-login .stack-form{margin-top:22px}
 @media(max-width:620px){.admin-portal-content{padding:16px 10px}.admin-modal-standalone>.modal-heading,.admin-modal-standalone .admin-section{padding:15px}.admin-portal-login{margin:32px 14px;padding:22px}.admin-portal-top{align-items:flex-start}}
+
+
+/* Floating mobile app entry point */
+.ramex-app-float{position:fixed;right:22px;bottom:22px;z-index:80;display:flex;align-items:center;gap:11px;padding:11px 15px 11px 11px;border:1px solid #dce8f5;border-radius:999px;background:#fff;color:#173d62;box-shadow:0 10px 30px rgba(12,42,70,.2);cursor:pointer;text-align:left;transition:transform .18s ease,box-shadow .18s ease}
+.ramex-app-float:hover{transform:translateY(-3px);box-shadow:0 14px 34px rgba(12,42,70,.25)}
+.ramex-app-float-icon{width:40px;height:40px;display:grid;place-items:center;border-radius:50%;background:#eaf4ff;color:#1261a3}
+.ramex-app-float-copy{display:grid;gap:2px}
+.ramex-app-float-copy b{font-size:13px;font-weight:850}
+.ramex-app-float-copy small{font-size:10px;color:#73879a}
+.ramex-app-backdrop{z-index:120}
+.ramex-app-modal{position:relative;width:min(92vw,440px);padding:34px 28px 28px;text-align:center}
+.ramex-app-close{position:absolute;right:12px;top:12px}
+.ramex-app-modal-icon{width:66px;height:66px;margin:0 auto 18px;display:grid;place-items:center;border-radius:20px;background:#eaf4ff;color:#1261a3}
+.ramex-app-modal h2{margin:8px 0 10px;color:#173d62;font-size:24px}
+.ramex-app-modal p{margin:0 0 22px;color:#657b90;font-size:14px;line-height:1.65}
+.ramex-app-modal .primary-btn{width:100%;justify-content:center}
+@media(max-width:620px){.ramex-app-float{right:12px;bottom:14px;padding:9px 12px 9px 9px;gap:8px}.ramex-app-float-icon{width:36px;height:36px}.ramex-app-float-copy b{font-size:12px}.ramex-app-float-copy small{font-size:9px}}
+@media(prefers-reduced-motion:reduce){.ramex-app-float{transition:none}}
