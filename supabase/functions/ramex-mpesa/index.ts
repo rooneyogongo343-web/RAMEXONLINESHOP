@@ -38,9 +38,14 @@ Deno.serve(async(req:Request)=>{
  const orderId=String(body?.order_id||""),raw=String(body?.phone||"").replace(/\D/g,"");
  const phone=raw.startsWith("0")?"254"+raw.slice(1):raw.startsWith("254")?raw:"";
  if(!/^(2547|2541)\d{8}$/.test(phone))return json({error:"Enter a valid Kenyan M-Pesa phone number."},400);
- const or=await fetch(`${url}/rest/v1/orders?select=id,customer_id,order_number,total_amount,payment_status,order_status&id=eq.${encodeURIComponent(orderId)}&customer_id=eq.${encodeURIComponent(user.id)}`,{headers:adminHeaders});
+ const or=await fetch(`${url}/rest/v1/orders?select=id,customer_id,order_number,total_amount,payment_status,order_status,payment_method&id=eq.${encodeURIComponent(orderId)}&customer_id=eq.${encodeURIComponent(user.id)}`,{headers:adminHeaders});
  const os=await or.json();if(!Array.isArray(os)||!os.length)return json({error:"Order not found."},404);
- const order=os[0];if(order.payment_status==="paid"||order.order_status==="cancelled")return json({error:"This order cannot accept a new payment."},409);
+ const order=os[0];if(order.payment_method!=="mpesa")return json({error:"This order was not created with M-Pesa as its payment method."},409);if(order.payment_status==="paid"||order.order_status==="cancelled")return json({error:"This order cannot accept a new payment."},409);
+ const pendingUrl=`${url}/rest/v1/payment_transactions?select=id&order_id=eq.${encodeURIComponent(order.id)}&provider=eq.mpesa&status=in.(initiated,pending)`;
+ const pendingResponse=await fetch(pendingUrl,{headers:adminHeaders});
+ const pendingTransactions=await pendingResponse.json();
+ if(!pendingResponse.ok)return json({error:"Could not verify existing payment attempts. Please try again."},502);
+ if(Array.isArray(pendingTransactions)&&pendingTransactions.length)return json({error:"An M-Pesa payment request is already in progress for this order. Complete or wait for that request before trying again."},409);
  const amount=Math.ceil(Number(order.total_amount));if(!Number.isFinite(amount)||amount<1)return json({error:"Invalid order amount."},400);
  const host=env==="production"?"https://api.safaricom.co.ke":"https://sandbox.safaricom.co.ke";
  const basic=btoa(`${ck}:${cs}`),tr=await fetch(`${host}/oauth/v1/generate?grant_type=client_credentials`,{headers:{Authorization:`Basic ${basic}`}});
