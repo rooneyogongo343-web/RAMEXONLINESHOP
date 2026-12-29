@@ -1,0 +1,48 @@
+name: Build RAMEX Android APK
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+      - name: Install dependencies
+        run: npm install
+      - name: Build RAMEX web app
+        env:
+          VITE_SUPABASE_URL: https://kwjoffbxwzufimnlndws.supabase.co
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+        run: npm run build
+      - name: Generate Android project
+        run: npx cap add android
+      - name: Sync web assets
+        run: npx cap sync android
+      - name: Build installable debug APK
+        run: cd android && ./gradlew assembleDebug
+      - name: Publish APK release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: android-v1.0.${{ github.run_number }}
+          name: RAMEX Android v1.0 build ${{ github.run_number }}
+          body: |
+            RAMEX Online Shop Android test build.
+            This is a debug-signed APK for installation and testing, not the final Play Store release.
+          files: android/app/build/outputs/apk/debug/app-debug.apk
+          make_latest: true
