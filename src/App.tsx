@@ -47,7 +47,7 @@ export default function App() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [category, setCategory] = useState('All Products');
   const [cart, setCart] = useState<Record<string, number>>(() => { try { return JSON.parse(window.localStorage.getItem('ramex_cart') || '{}') as Record<string, number>; } catch { return {}; } });
-  const [selectedVariants, setSelectedVariants] = useState<Record<string,{size:string;colour:string}>>({});
+  const [selectedVariants, setSelectedVariants] = useState<Record<string,{size:string;colour:string}>>(() => { try { return JSON.parse(window.localStorage.getItem('ramex_variants') || '{}') as Record<string,{size:string;colour:string}>; } catch { return {}; } });
   const [cartOpen, setCartOpen] = useState(false);
   const [mobileMenu, setMobileMenu] = useState(false);
   const [notice, setNotice] = useState('');
@@ -143,6 +143,9 @@ export default function App() {
   useEffect(() => {
     window.localStorage.setItem('ramex_cart', JSON.stringify(cart));
   }, [cart]);
+  useEffect(() => {
+    window.localStorage.setItem('ramex_variants', JSON.stringify(selectedVariants));
+  }, [selectedVariants]);
 
   useEffect(() => {
     if (!notice) return;
@@ -221,6 +224,10 @@ export default function App() {
   const changeQty = (id: string, delta: number) => setCart(c => { const product=products.find(p=>p.id===id); const next={...c,[id]:Math.min(product?.stock_quantity??20,Math.max(0,(c[id]||0)+delta))}; if(!next[id]) delete next[id]; return next; });
 
   const sendWhatsAppOrder = () => {
+    if (!delivery.name.trim() || !delivery.phone.trim()) { setNotice('Enter the customer name and phone number before sending your order.'); return; }
+    if (fulfilmentMethod==='delivery' && (!delivery.county.trim() || !delivery.town.trim() || !delivery.address.trim() || !deliveryZone)) { setNotice('Complete the delivery address and choose a supported delivery town first.'); return; }
+    if (fulfilmentMethod==='pickup' && !pickupStations.some(x=>x.id===pickupStationId)) { setNotice('Choose an available pickup station first.'); return; }
+    if (products.some(p=>cart[p.id] && (!selectedVariants[p.id]?.size || !selectedVariants[p.id]?.colour))) { setNotice('Choose a size and colour for every item before sending the order.'); return; }
     const selectedStation = pickupStations.find(x=>x.id===pickupStationId);
     const town = fulfilmentMethod==='pickup' ? (selectedStation?.town || 'Pickup station to be confirmed') : (delivery.town || 'Town to be confirmed');
     const lines = products.filter(p=>cart[p.id]).map(p=>{
