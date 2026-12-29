@@ -108,3 +108,13 @@
 .payout-actions button{border:1px solid #d5e5ef;border-radius:7px;background:#f7fbfe;color:#27658c;padding:7px 10px;font-size:11px;font-weight:700}
 .payout-actions button.danger-btn{color:#b42318;background:#fff7f6;border-color:#f4d1cd}
 @media(max-width:620px){.payout-admin-row{display:block}.payout-actions{justify-content:flex-start;margin-top:10px;min-width:0}.payout-actions input{width:100%}}
+
+
+/* RAMEX checkout promotions and gift vouchers */
+.promo-voucher-box{display:grid;gap:10px;padding:16px;border:1px solid #dbe7f3;border-radius:14px;background:#f7fbff;margin:8px 0}
+.promo-voucher-box>p{margin:-4px 0 2px;color:#61748a;font-size:13px}
+.promo-voucher-box label{display:grid;gap:6px;font-size:13px;font-weight:600}
+.promo-voucher-box input{width:100%;min-width:0;padding:11px 12px;border:1px solid #cbd8e6;border-radius:9px;background:#fff;color:#172b43;font:inherit}
+.promo-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.discount-breakdown{display:grid;gap:7px;padding-top:9px;border-top:1px dashed #cbd8e6}
+.discount-breakdown>div{display:flex;justify-content:space-between;gap:12px;color:#246b4b;font-size:13px}
