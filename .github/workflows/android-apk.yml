@@ -1,4 +1,4 @@
-name: Build RAMEX Android APK
+name: Build RAMEX Android APK Suite
 
 on:
   push:
@@ -6,7 +6,7 @@ on:
     paths:
       - 'package.json'
       - 'capacitor.config.json'
-      - 'src/App.tsx'
+      - 'src/**'
       - '.github/workflows/android-apk.yml'
   workflow_dispatch:
 
@@ -34,59 +34,67 @@ jobs:
           packages: platform-tools
       - name: Install dependencies
         run: npm install
-      - name: Build RAMEX web app
+      - name: Generate Android project
         env:
           VITE_SUPABASE_URL: https://kwjoffbxwzufimnlndws.supabase.co
-          VITE_SUPABASE_ANON_KEY: sb_publishable_Wud-NXCnZnn6yY69TqW5jA_lDNGiNHf
-        run: npm run build
-      - name: Generate Android project
-        run: npx cap add android
-      - name: Apply RAMEX Android branding
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          VITE_APP_MODE: shop
         run: |
-          mkdir -p android/app/src/main/res/drawable
-          mkdir -p android/app/src/main/res/mipmap-anydpi-v26
-          mkdir -p android/app/src/main/res/values
-          cat > android/app/src/main/res/values/strings.xml <<'EOF'
+          npm run build
+          npx cap add android
+      - name: Build five dedicated RAMEX apps
+        env:
+          VITE_SUPABASE_URL: https://kwjoffbxwzufimnlndws.supabase.co
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+        run: |
+          set -euo pipefail
+          mkdir -p release-apks
+          build_app() {
+            MODE="$1"
+            APP_NAME="$2"
+            APP_ID="$3"
+            echo "Building $APP_NAME ($APP_ID)"
+            export VITE_APP_MODE="$MODE"
+            npm run build
+            node -e "const fs=require('fs');const p=JSON.parse(fs.readFileSync('capacitor.config.json','utf8'));p.appId=process.env.APP_ID;p.appName=process.env.APP_NAME;fs.writeFileSync('capacitor.config.json',JSON.stringify(p,null,2)+'\n')" APP_ID="$APP_ID" APP_NAME="$APP_NAME"
+            npx cap sync android
+            sed -i -E "s/applicationId \"[^\"]+\"/applicationId \"$APP_ID\"/; s/namespace \"[^\"]+\"/namespace \"$APP_ID\"/" android/app/build.gradle
+            cat > android/app/src/main/res/values/strings.xml <<EOF
           <resources>
-              <string name="app_name">RAMEX Online Shop</string>
-              <string name="title_activity_main">RAMEX Online Shop</string>
-              <string name="package_name">ke.co.ramex.shop</string>
-              <string name="custom_url_scheme">ke.co.ramex.shop</string>
+              <string name="app_name">$APP_NAME</string>
+              <string name="title_activity_main">$APP_NAME</string>
+              <string name="package_name">$APP_ID</string>
+              <string name="custom_url_scheme">$APP_ID</string>
           </resources>
           EOF
-          cat > android/app/src/main/res/values/colors.xml <<'EOF'
-          <resources>
-              <color name="ramex_brand_blue">#147BC0</color>
-              <color name="splashscreen_background">#EAF6FF</color>
-          </resources>
-          EOF
-          cat > android/app/src/main/res/drawable/ramex_launcher_foreground.xml <<'EOF'
-          <vector xmlns:android="http://schemas.android.com/apk/res/android"
-              android:width="108dp" android:height="108dp"
-              android:viewportWidth="108" android:viewportHeight="108">
-              <path android:fillColor="#FFFFFF" android:pathData="M19,25 L27,25 L35,64 Q36,69 42,69 L78,69 L86,39 L33,39 L31,31 L91,31 L80,77 L41,77 Q30,77 27,66 Z"/>
-              <path android:fillColor="#FFFFFF" android:pathData="M44,84a6,6 0,1 0,0 12a6,6 0,1 0,0 -12"/>
-              <path android:fillColor="#FFFFFF" android:pathData="M75,84a6,6 0,1 0,0 12a6,6 0,1 0,0 -12"/>
-          </vector>
-          EOF
-          cat > android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml <<'EOF'
-          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-              <background android:drawable="@color/ramex_brand_blue"/>
-              <foreground android:drawable="@drawable/ramex_launcher_foreground"/>
-          </adaptive-icon>
-          EOF
-          cp android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
-      - name: Sync web assets
-        run: npx cap sync android
-      - name: Build installable debug APK
-        run: cd android && ./gradlew assembleDebug
+            (cd android && ./gradlew clean assembleDebug)
+            cp android/app/build/outputs/apk/debug/app-debug.apk "release-apks/ramex-$MODE.apk"
+          }
+          build_app shop "RAMEX Shopping" "ke.co.ramex.shop"
+          build_app seller "RAMEX Seller" "ke.co.ramex.seller"
+          build_app pickup-staff "RAMEX Pickup Staff" "ke.co.ramex.pickupstaff"
+          build_app pickup-partner "RAMEX Pickup Partner" "ke.co.ramex.partner"
+          build_app admin "RAMEX Admin" "ke.co.ramex.admin"
+      - name: Upload APK build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: ramex-five-android-apks
+          path: release-apks/*.apk
+          if-no-files-found: error
+          retention-days: 30
       - name: Publish APK release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: android-v1.0.${{ github.run_number }}
-          name: RAMEX Android v1.0 build ${{ github.run_number }}
+          tag_name: ramex-android-suite-v1.0.${{ github.run_number }}
+          name: RAMEX Android App Suite v1.0 build ${{ github.run_number }}
           body: |
-            RAMEX Online Shop Android test build.
-            This is a debug-signed APK for installation and testing, not the final Play Store release.
-          files: android/app/build/outputs/apk/debug/app-debug.apk
+            Five separate RAMEX Android test APKs:
+            - RAMEX Shopping
+            - RAMEX Seller
+            - RAMEX Pickup Staff
+            - RAMEX Pickup Partner
+            - RAMEX Admin
+
+            These are debug-signed test builds, not final Play Store releases. Access to protected features remains controlled by RAMEX account permissions and Supabase policies.
+          files: release-apks/*.apk
           make_latest: true
