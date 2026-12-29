@@ -38,6 +38,12 @@ export default function App() {
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [checkoutBusy, setCheckoutBusy] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState<'mpesa'|'cash_on_delivery'|'flutterwave_card'>('mpesa');
+  const [promoInput,setPromoInput]=useState('');
+  const [voucherInput,setVoucherInput]=useState('');
+  const [appliedPromo,setAppliedPromo]=useState('');
+  const [appliedVoucher,setAppliedVoucher]=useState('');
+  const [discountPreview,setDiscountPreview]=useState<{discount_amount:number;voucher_amount:number;payable_amount:number}|null>(null);
+  const [discountBusy,setDiscountBusy]=useState(false);
   const [delivery, setDelivery] = useState({name:'',phone:'',county:'',town:'',address:'',note:''});
   const [orders, setOrders] = useState<Order[]>([]);
   const [savedAddresses, setSavedAddresses] = useState<SavedAddress[]>([]);
@@ -102,6 +108,8 @@ export default function App() {
   }, [products,category,search,sort]);
   const cartCount = Object.values(cart).reduce((a,b) => a+b, 0);
   const cartTotal = products.reduce((sum,p) => sum + Number(p.price)*(cart[p.id] || 0), 0);
+  const checkoutPayable = discountPreview ? Number(discountPreview.payable_amount) : cartTotal;
+  useEffect(()=>{setDiscountPreview(null);setAppliedPromo('');setAppliedVoucher('');},[cartTotal]);
   const scrollToProducts = () => document.getElementById('shop')?.scrollIntoView({behavior:'smooth'});
   const add = (id: string) => { const product=products.find(p=>p.id===id); if(!product)return; if((cart[id]||0)>=Math.min(20,product.stock_quantity)){setNotice('You have added all available stock for this product.');return;} setCart(c => ({...c,[id]:Math.min(20,product.stock_quantity,(c[id]||0)+1)})); setNotice('Added to your cart'); };
   const changeQty = (id: string, delta: number) => setCart(c => { const product=products.find(p=>p.id===id); const next={...c,[id]:Math.min(product?.stock_quantity??20,Math.max(0,(c[id]||0)+delta))}; if(!next[id]) delete next[id]; return next; });
@@ -192,6 +200,27 @@ export default function App() {
     return () => { active = false; };
   }, [user]);
 
+  const applyCheckoutCodes = async () => {
+    if(!supabase||!user){setAuthOpen(true);return;}
+    const promo=promoInput.trim().toUpperCase();
+    const voucher=voucherInput.trim().toUpperCase();
+    if(!promo&&!voucher){setAppliedPromo('');setAppliedVoucher('');setDiscountPreview(null);setNotice('No promocode or voucher entered.');return;}
+    setDiscountBusy(true);
+    const {data,error}=await supabase.rpc('preview_checkout_discounts',{
+      p_subtotal:cartTotal,p_discount_code:promo||null,p_voucher_code:voucher||null
+    });
+    if(error){setDiscountPreview(null);setAppliedPromo('');setAppliedVoucher('');setNotice(error.message);}
+    else{
+      const row=Array.isArray(data)?data[0]:data;
+      setAppliedPromo(promo);setAppliedVoucher(voucher);
+      setDiscountPreview({discount_amount:Number(row?.discount_amount||0),voucher_amount:Number(row?.voucher_amount||0),payable_amount:Number(row?.payable_amount||0)});
+      setNotice('Your promocode and voucher have been checked.');
+    }
+    setDiscountBusy(false);
+  };
+
+  const clearCheckoutCodes=()=>{setPromoInput('');setVoucherInput('');setAppliedPromo('');setAppliedVoucher('');setDiscountPreview(null);};
+
   const placeOrder = async (e: React.FormEvent) => {
     e.preventDefault();
     if(!supabase || !user) { setCheckoutOpen(false); setAuthOpen(true); return; }
@@ -200,7 +229,7 @@ export default function App() {
     const items = Object.entries(cart).map(([product_id,quantity])=>({product_id,quantity}));
     const {data,error} = await supabase.rpc('place_order',{
       p_recipient_name:delivery.name,p_phone:delivery.phone,p_county:delivery.county,p_town:delivery.town,
-      p_delivery_address:delivery.address,p_items:items,p_customer_note:delivery.note || null,p_payment_method:paymentMethod
+      p_delivery_address:delivery.address,p_items:items,p_customer_note:delivery.note || null,p_payment_method:paymentMethod,p_discount_code:appliedPromo||null,p_voucher_code:appliedVoucher||null
     });
     if (error) {
       setNotice(error.message);
@@ -211,7 +240,11 @@ export default function App() {
         if (addressError) setNotice('Order created, but address could not be saved: '+addressError.message);
         else await loadSavedAddresses();
       }
-      if (paymentMethod === 'flutterwave_card') {
+      if (Number(placed?.total_amount||0)===0) {
+        setCart({}); setCheckoutOpen(false); setCartOpen(false); clearCheckoutCodes();
+        setNotice('Your voucher covered the full order. Your order is confirmed with no payment due.');
+        loadProducts(); openOrders();
+      } else if (paymentMethod === 'flutterwave_card') {
         const { data: payment, error: paymentError } = await supabase.functions.invoke('ramex-flutterwave', {
           body: { action: 'initialize', order_id: placed?.order_id }
         });
@@ -240,16 +273,16 @@ export default function App() {
         }
         if (paymentError || payment?.error) {
           if (safeToCancel) await supabase.rpc('cancel_unpaid_order', { p_order_id: placed?.order_id });
-          setCart({}); setCheckoutOpen(false); setCartOpen(false);
+          setCart({}); setCheckoutOpen(false); setCartOpen(false); clearCheckoutCodes();
           setNotice(paymentMessage || 'M-Pesa could not be started. Your order remains unpaid; please contact RAMEX support with your order number.');
           loadProducts(); openOrders();
         } else {
-          setCart({}); setCheckoutOpen(false); setCartOpen(false);
+          setCart({}); setCheckoutOpen(false); setCartOpen(false); clearCheckoutCodes();
           setNotice(payment?.message || 'M-Pesa prompt sent. Enter your PIN on your phone to complete payment.');
           loadProducts(); openOrders();
         }
       } else {
-        setCart({}); setCheckoutOpen(false); setCartOpen(false);
+        setCart({}); setCheckoutOpen(false); setCartOpen(false); clearCheckoutCodes();
         setNotice('Order '+(placed?.order_number || '')+' placed successfully. Pay cash on delivery.');
         loadProducts();
       }
@@ -286,10 +319,10 @@ export default function App() {
 
     {authOpen&&<div className="modal-backdrop" onClick={()=>setAuthOpen(false)}><section className="ramex-modal" onClick={e=>e.stopPropagation()}><div className="modal-heading"><div><span className="section-kicker">YOUR RAMEX ACCOUNT</span><h2>{authMode==='login'?'Welcome back':'Create your account'}</h2></div><button className="icon-btn" onClick={()=>setAuthOpen(false)}><X/></button></div><form onSubmit={submitAuth} className="stack-form">{authMode==='signup'&&<label>Full name<input required value={authName} onChange={e=>setAuthName(e.target.value)} placeholder="Your full name"/></label>}<label>Email address<input required type="email" value={authEmail} onChange={e=>setAuthEmail(e.target.value)} placeholder="you@example.com"/></label><label>Password<input required minLength={8} type="password" value={authPassword} onChange={e=>setAuthPassword(e.target.value)} placeholder="At least 8 characters"/></label><button className="primary-btn" disabled={authBusy}>{authBusy?'Please wait…':authMode==='login'?'Sign in':'Create account'}</button></form><p className="modal-switch">{authMode==='login'?'New to RAMEX?':'Already have an account?'} <button onClick={()=>setAuthMode(authMode==='login'?'signup':'login')}>{authMode==='login'?'Create an account':'Sign in'}</button></p></section></div>}
 
-    {checkoutOpen&&<div className="modal-backdrop" onClick={()=>setCheckoutOpen(false)}><section className="ramex-modal checkout-modal" onClick={e=>e.stopPropagation()}><div className="modal-heading"><div><span className="section-kicker">SECURE ORDER DETAILS</span><h2>Delivery & payment</h2></div><button className="icon-btn" onClick={()=>setCheckoutOpen(false)}><X/></button></div><form className="stack-form" onSubmit={placeOrder}>{savedAddresses.length>0&&<label>Use a saved delivery address<select value={selectedAddressId} onChange={e=>chooseSavedAddress(e.target.value)}><option value="">Enter a new address</option>{savedAddresses.map(a=><option key={a.id} value={a.id}>{a.recipient_name} · {a.town}, {a.county}{a.is_default?' (Default)':''}</option>)}</select></label>}<label>Recipient name<input required value={delivery.name} onChange={e=>setDelivery({...delivery,name:e.target.value})}/></label><label>Phone number<input required type="tel" value={delivery.phone} onChange={e=>setDelivery({...delivery,phone:e.target.value})} placeholder="07XX XXX XXX"/></label><div className="form-pair"><label>County<input required value={delivery.county} onChange={e=>setDelivery({...delivery,county:e.target.value})} placeholder="e.g. Nairobi"/></label><label>Town<input required value={delivery.town} onChange={e=>setDelivery({...delivery,town:e.target.value})}/></label></div><label>Estate, building & delivery address<textarea required rows={2} value={delivery.address} onChange={e=>setDelivery({...delivery,address:e.target.value})}/></label><label>Delivery instructions (optional)<textarea rows={2} value={delivery.note} onChange={e=>setDelivery({...delivery,note:e.target.value})}/></label><label className="save-address-option"><input type="checkbox" checked={saveAddress} onChange={e=>setSaveAddress(e.target.checked)}/> Save this delivery address to my RAMEX account</label><div className="payment-choice"><b>Choose payment method</b>
+    {checkoutOpen&&<div className="modal-backdrop" onClick={()=>setCheckoutOpen(false)}><section className="ramex-modal checkout-modal" onClick={e=>e.stopPropagation()}><div className="modal-heading"><div><span className="section-kicker">SECURE ORDER DETAILS</span><h2>Delivery & payment</h2></div><button className="icon-btn" onClick={()=>setCheckoutOpen(false)}><X/></button></div><form className="stack-form" onSubmit={placeOrder}>{savedAddresses.length>0&&<label>Use a saved delivery address<select value={selectedAddressId} onChange={e=>chooseSavedAddress(e.target.value)}><option value="">Enter a new address</option>{savedAddresses.map(a=><option key={a.id} value={a.id}>{a.recipient_name} · {a.town}, {a.county}{a.is_default?' (Default)':''}</option>)}</select></label>}<label>Recipient name<input required value={delivery.name} onChange={e=>setDelivery({...delivery,name:e.target.value})}/></label><label>Phone number<input required type="tel" value={delivery.phone} onChange={e=>setDelivery({...delivery,phone:e.target.value})} placeholder="07XX XXX XXX"/></label><div className="form-pair"><label>County<input required value={delivery.county} onChange={e=>setDelivery({...delivery,county:e.target.value})} placeholder="e.g. Nairobi"/></label><label>Town<input required value={delivery.town} onChange={e=>setDelivery({...delivery,town:e.target.value})}/></label></div><label>Estate, building & delivery address<textarea required rows={2} value={delivery.address} onChange={e=>setDelivery({...delivery,address:e.target.value})}/></label><label>Delivery instructions (optional)<textarea rows={2} value={delivery.note} onChange={e=>setDelivery({...delivery,note:e.target.value})}/></label><label className="save-address-option"><input type="checkbox" checked={saveAddress} onChange={e=>setSaveAddress(e.target.checked)}/> Save this delivery address to my RAMEX account</label><div className="promo-voucher-box"><b>Promocodes & vouchers</b><p>Apply a RAMEX discount code, gift voucher or both before placing your order.</p><label>Promocode<input value={promoInput} onChange={e=>setPromoInput(e.target.value.toUpperCase())} placeholder="e.g. RAMEX10" autoCapitalize="characters"/></label><label>Gift voucher code<input value={voucherInput} onChange={e=>setVoucherInput(e.target.value.toUpperCase())} placeholder="Enter voucher code" autoCapitalize="characters"/></label><div className="promo-actions"><button type="button" className="secondary-btn" onClick={applyCheckoutCodes} disabled={discountBusy}>{discountBusy?'Checking…':'Apply code(s)'}</button>{(appliedPromo||appliedVoucher)&&<button type="button" className="text-link" onClick={clearCheckoutCodes}>Remove</button>}</div>{discountPreview&&<div className="discount-breakdown">{appliedPromo&&<div><span>Promocode ({appliedPromo})</span><b>−{money(discountPreview.discount_amount)}</b></div>}{appliedVoucher&&<div><span>Voucher ({appliedVoucher})</span><b>−{money(discountPreview.voucher_amount)}</b></div>}</div>}</div><div className="payment-choice"><b>Choose payment method</b>
       <label className="payment-option"><input type="radio" name="ramex-payment" checked={paymentMethod==='mpesa'} onChange={()=>setPaymentMethod('mpesa')}/> <span><strong>M-Pesa · STK Push</strong><small>A payment prompt will be sent to the phone number above. Enter your M-Pesa PIN to pay.</small></span></label>
       <label className="payment-option"><input type="radio" name="ramex-payment" checked={paymentMethod==='cash_on_delivery'} onChange={()=>setPaymentMethod('cash_on_delivery')}/> <span><strong>Cash on Delivery</strong><small>Pay when your order arrives.</small></span></label>
-      <label className="payment-option payment-option-disabled"><input type="radio" name="ramex-payment" disabled/> <span><strong>Debit / Credit Card · Coming soon</strong><small>Secure card payments are being prepared for Kenya.</small></span></label></div><div className="checkout-total"><span>Order total</span><b>{money(cartTotal)}</b></div><button className="primary-btn" disabled={checkoutBusy}>{checkoutBusy?'Processing…':paymentMethod==='mpesa'?'Pay with M-Pesa · '+money(cartTotal):'Place order · Cash on delivery'}</button></form></section></div>}
+      <label className="payment-option payment-option-disabled"><input type="radio" name="ramex-payment" disabled/> <span><strong>Debit / Credit Card · Coming soon</strong><small>Secure card payments are being prepared for Kenya.</small></span></label></div><div className="checkout-total"><span>Order total</span><b>{money(checkoutPayable)}</b></div><button className="primary-btn" disabled={checkoutBusy}>{checkoutBusy?'Processing…':checkoutPayable===0?'Confirm voucher-covered order':paymentMethod==='mpesa'?'Pay with M-Pesa · '+money(checkoutPayable):'Place order · Cash on delivery · '+money(checkoutPayable)}</button></form></section></div>}
 
     {wishlistOpen&&<div className="modal-backdrop" onClick={()=>setWishlistOpen(false)}><section className="ramex-modal orders-modal" onClick={e=>e.stopPropagation()}><div className="modal-heading"><div><span className="section-kicker">YOUR SAVED PICKS</span><h2>My favourites</h2></div><button className="icon-btn" onClick={()=>setWishlistOpen(false)}><X/></button></div>{products.filter(p=>wishlistIds.includes(p.id)).length?<div className="product-grid">{products.filter(p=>wishlistIds.includes(p.id)).map(p=><article className="product-card" key={p.id}><div className="product-image"><img src={p.image_urls?.[0]||fallbackImage} alt={p.name}/></div><div className="product-info"><h3>{p.name}</h3><strong>{money(p.price)}</strong><button className="add-btn" onClick={()=>{add(p.id);setWishlistOpen(false);}}>Add to cart</button><button className="text-link" onClick={()=>toggleWishlist(p.id)}>Remove from favourites</button></div></article>)}</div>:<div className="empty-results"><Heart/><h3>No saved favourites yet</h3><p>Tap the heart on a product to save it here.</p></div>}</section></div>}
 
