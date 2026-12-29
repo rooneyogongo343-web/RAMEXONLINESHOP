@@ -25,13 +25,14 @@ const money = (value: number) => 'KSh ' + Number(value || 0).toLocaleString('en-
 const fallbackImage = 'https://images.unsplash.com/photo-1558618666-fcd25c85cd64?auto=format&fit=crop&w=700&q=80';
 const fashionCategory = (p: Product): string | null => {
   const productName = (p.name || '').toLowerCase();
-  const source = ((p.category?.name || '') + ' ' + productName).toLowerCase();
+  const categoryName = (p.category?.name || '').toLowerCase().trim();
+  const source = categoryName + ' ' + productName;
   if (/shoe|sneaker|trainer|boot|loafer|sandal|slide|footwear/.test(source)) return "Men's Footwear";
   if (/hoodie|fleece|sweatshirt|pullover/.test(source)) return 'Hoodies & Fleece';
   if (/jacket|bomber|windbreaker|puffer|coat/.test(source)) return 'Jackets';
   if (/cap|hat|belt|wallet|sunglasses|bag|backpack|watch|accessor/.test(source)) return 'Accessories';
-  const categoryName = (p.category?.name || '').toLowerCase();
-  if (categoryName === 'fashion' || categoryName === 'streetwear' || !categoryName) return 'Streetwear';
+  if (/t[ -]?shirt|\btee\b|shirt|trouser|jogger|cargo|jean|denim|shorts|tracksuit|sweatpant|sweater|knitwear|vest|streetwear|apparel|clothing/.test(source)) return 'Streetwear';
+  if (/^(fashion|streetwear|apparel|clothing|men'?s wear|menswear)$/.test(categoryName)) return 'Streetwear';
   return null;
 };
 const fashionSizes = (p: Product) => fashionCategory(p) === "Men's Footwear"
@@ -171,7 +172,7 @@ export default function App() {
 
   const toggleWishlist=async(id:string)=>{if(!user||!supabase){setAuthOpen(true);setAuthMode('login');return;}if(wishlistIds.includes(id)){const {error}=await supabase.from('customer_wishlist').delete().eq('customer_id',user.id).eq('product_id',id);if(error)setNotice('Could not remove favourite: '+error.message);else setWishlistIds(xs=>xs.filter(x=>x!==id));}else{const {error}=await supabase.from('customer_wishlist').insert({customer_id:user.id,product_id:id});if(error)setNotice('Could not save favourite: '+error.message);else setWishlistIds(xs=>[...xs,id]);}};
 
-  const searchMatches = useMemo(() => search.trim().length < 2 ? [] : products.filter(p => p.name.toLowerCase().includes(search.trim().toLowerCase())).slice(0,5), [products,search]);
+  const searchMatches = useMemo(() => search.trim().length < 2 ? [] : products.filter(p => fashionCategory(p) !== null && p.name.toLowerCase().includes(search.trim().toLowerCase())).slice(0,5), [products,search]);
   const featuredProducts = useMemo(() => products.filter(p => p.is_featured && fashionCategory(p)).slice(0,4), [products]);
   const visibleProducts = useMemo(() => {
     let list = products.filter(p => fashionCategory(p) !== null && (category === 'All Products' || fashionCategory(p) === category) && p.name.toLowerCase().includes(search.toLowerCase()));
@@ -214,7 +215,7 @@ export default function App() {
     if (!products.length) return;
     const productId = new URLSearchParams(window.location.search).get('product');
     if (!productId) return;
-    const sharedProduct = products.find(product => product.id === productId);
+    const sharedProduct = products.find(product => product.id === productId && fashionCategory(product) !== null);
     if (!sharedProduct) return;
     setSearch(sharedProduct.name);
     window.setTimeout(() => document.getElementById('shop')?.scrollIntoView({behavior:'smooth'}), 150);
@@ -512,7 +513,7 @@ export default function App() {
       <label className="payment-option"><input type="radio" name="ramex-payment" checked={paymentMethod==='cash_on_delivery'} onChange={()=>setPaymentMethod('cash_on_delivery')}/> <span><strong>Cash on Delivery</strong><small>Pay when your order arrives.</small></span></label>
       <label className="payment-option payment-option-disabled"><input type="radio" name="ramex-payment" disabled/> <span><strong>Debit / Credit Card · Coming soon</strong><small>Secure card payments are being prepared for Kenya.</small></span></label></div><div className="checkout-total"><span>Order total</span><b>{money(checkoutPayable)}</b></div><button type="button" className="whatsapp-order-btn" onClick={sendWhatsAppOrder}><span>Send order details on WhatsApp</span><small>+254 769 529 801 · Confirm order with our team</small></button><button className="primary-btn" disabled={checkoutBusy||(fulfilmentMethod==='delivery'&&(deliveryZoneLoading||!deliveryZone))||(fulfilmentMethod==='pickup'&&(!pickupStationId||pickupStations.length===0))}>{checkoutBusy?'Processing…':fulfilmentMethod==='delivery'&&deliveryZoneLoading?'Checking delivery…':fulfilmentMethod==='delivery'&&!deliveryZone?'Delivery unavailable for this town':fulfilmentMethod==='pickup'&&!pickupStationId?'Choose a pickup station':checkoutPayable===0?'Confirm voucher-covered order':paymentMethod==='mpesa'?'Pay with M-Pesa · '+money(checkoutPayable):'Place order · Cash on delivery · '+money(checkoutPayable)}</button></form></section></div>}
 
-    {wishlistOpen&&<div className="modal-backdrop" onClick={()=>setWishlistOpen(false)}><section className="ramex-modal orders-modal" onClick={e=>e.stopPropagation()}><div className="modal-heading"><div><span className="section-kicker">YOUR SAVED PICKS</span><h2>My favourites</h2></div><button className="icon-btn" onClick={()=>setWishlistOpen(false)}><X/></button></div>{products.filter(p=>wishlistIds.includes(p.id)).length?<div className="product-grid">{products.filter(p=>wishlistIds.includes(p.id)).map(p=><article className="product-card" key={p.id}><div className="product-image"><img src={p.image_urls?.[0]||fallbackImage} alt={p.name}/></div><div className="product-info"><h3>{p.name}</h3>{flashSalePercent>0&&<del>{money(p.price)}</del>}<strong>{money(salePrice(p.price))}</strong><button className="add-btn add-to-cart-icon" onClick={()=>{add(p.id);setWishlistOpen(false);}} aria-label={`Add ${p.name} to trolley`} title="Add to trolley"><ShoppingCart size={19}/></button><button className="text-link" onClick={()=>toggleWishlist(p.id)}>Remove from favourites</button></div></article>)}</div>:<div className="empty-results"><Heart/><h3>No saved favourites yet</h3><p>Tap the heart on a product to save it here.</p></div>}</section></div>}
+    {wishlistOpen&&<div className="modal-backdrop" onClick={()=>setWishlistOpen(false)}><section className="ramex-modal orders-modal" onClick={e=>e.stopPropagation()}><div className="modal-heading"><div><span className="section-kicker">YOUR SAVED PICKS</span><h2>My favourites</h2></div><button className="icon-btn" onClick={()=>setWishlistOpen(false)}><X/></button></div>{products.filter(p=>wishlistIds.includes(p.id) && fashionCategory(p) !== null).length?<div className="product-grid">{products.filter(p=>wishlistIds.includes(p.id) && fashionCategory(p) !== null).map(p=><article className="product-card" key={p.id}><div className="product-image"><img src={p.image_urls?.[0]||fallbackImage} alt={p.name}/></div><div className="product-info"><h3>{p.name}</h3>{flashSalePercent>0&&<del>{money(p.price)}</del>}<strong>{money(salePrice(p.price))}</strong><button className="add-btn add-to-cart-icon" onClick={()=>{add(p.id);setWishlistOpen(false);}} aria-label={`Add ${p.name} to trolley`} title="Add to trolley"><ShoppingCart size={19}/></button><button className="text-link" onClick={()=>toggleWishlist(p.id)}>Remove from favourites</button></div></article>)}</div>:<div className="empty-results"><Heart/><h3>No saved favourites yet</h3><p>Tap the heart on a product to save it here.</p></div>}</section></div>}
 
     {reviewTarget&&<div className="modal-backdrop" onClick={()=>setReviewTarget(null)}><section className="ramex-modal" onClick={e=>e.stopPropagation()}><div className="modal-heading"><div><span className="section-kicker">VERIFIED PURCHASE</span><h2>Review {reviewTarget.name}</h2></div><button className="icon-btn" onClick={()=>setReviewTarget(null)}><X/></button></div><form className="stack-form" onSubmit={submitReview}><label>Rating<select value={reviewRating} onChange={e=>setReviewRating(Number(e.target.value))}><option value={5}>★★★★★ — Excellent</option><option value={4}>★★★★☆ — Good</option><option value={3}>★★★☆☆ — Average</option><option value={2}>★★☆☆☆ — Below expectations</option><option value={1}>★☆☆☆☆ — Poor</option></select></label><label>Your review<textarea rows={4} maxLength={1000} value={reviewText} onChange={e=>setReviewText(e.target.value)} placeholder="Share your experience with this product…"/></label><small className="form-hint">Only customers with a delivered order can submit a review. One review per product per customer.</small><button className="primary-btn" disabled={reviewBusy}>{reviewBusy?'Submitting…':'Submit review'}</button></form></section></div>}
 
