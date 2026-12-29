@@ -48,13 +48,45 @@ Deno.serve(async(req:Request)=>{
  if(Array.isArray(pendingTransactions)&&pendingTransactions.length)return json({error:"An M-Pesa payment request is already in progress for this order. Complete or wait for that request before trying again."},409);
  const amount=Math.ceil(Number(order.total_amount));if(!Number.isFinite(amount)||amount<1)return json({error:"Invalid order amount."},400);
  const host=env==="production"?"https://api.safaricom.co.ke":"https://sandbox.safaricom.co.ke";
- const basic=btoa(`${ck}:${cs}`),tr=await fetch(`${host}/oauth/v1/generate?grant_type=client_credentials`,{headers:{Authorization:`Basic ${basic}`}});
- const td=await tr.json();if(!tr.ok||!td.access_token)return json({error:"Could not authenticate with Safaricom Daraja."},502);
- const ts=new Date().toISOString().replace(/[-:TZ.]/g,"").slice(0,14),pwd=btoa(`${short}${pass}${ts}`);
- const cburl=(callback.endsWith("/")?callback.slice(0,-1):callback)+"?token="+encodeURIComponent(callbackToken);
- const sr=await fetch(`${host}/mpesa/stkpush/v1/processrequest`,{method:"POST",headers:{Authorization:`Bearer ${td.access_token}`,"Content-Type":"application/json"},body:JSON.stringify({BusinessShortCode:short,Password:pwd,Timestamp:ts,TransactionType:"CustomerPayBillOnline",Amount:amount,PartyA:Number(phone),PartyB:short,PhoneNumber:Number(phone),CallBackURL:cburl,AccountReference:String(order.order_number||order.id).slice(0,12),TransactionDesc:"RAMEX order payment"})});
- const stk=await sr.json();if(!sr.ok||!stk.CheckoutRequestID)return json({error:stk.errorMessage||stk.ResponseDescription||"Safaricom could not start the payment."},502);
- const ins=await fetch(`${url}/rest/v1/payment_transactions`,{method:"POST",headers:{...adminHeaders,Prefer:"return=representation"},body:JSON.stringify({order_id:order.id,provider:"mpesa",merchant_request_id:stk.MerchantRequestID,checkout_request_id:stk.CheckoutRequestID,amount,phone,status:"pending",provider_response:stk})});
- if(!ins.ok)return json({error:"Payment prompt started but payment record could not be saved. Contact RAMEX support."},500);
- return json({message:"M-Pesa prompt sent. Enter your PIN on your phone to complete payment.",checkout_request_id:stk.CheckoutRequestID,order_id:order.id});
+ const reservationResponse=await fetch(`${url}/rest/v1/payment_transactions`,{
+  method:"POST",
+  headers:{...adminHeaders,Prefer:"return=representation"},
+  body:JSON.stringify({order_id:order.id,provider:"mpesa",amount,phone,status:"initiated",provider_response:{phase:"reserving_stk_request"}})
+ });
+ const reservations=await reservationResponse.json().catch(()=>[]);
+ if(!reservationResponse.ok||!Array.isArray(reservations)||!reservations.length){
+  if(reservationResponse.status===409)return json({error:"An M-Pesa payment request is already in progress for this order."},409);
+  return json({error:"Could not reserve a secure M-Pesa payment attempt. Please try again."},500);
+ }
+ const reservation=reservations[0];
+ const markFailed=async(reason:any)=>{
+  await fetch(`${url}/rest/v1/payment_transactions?id=eq.${encodeURIComponent(reservation.id)}`,{
+   method:"PATCH",headers:{...adminHeaders,Prefer:"return=minimal"},
+   body:JSON.stringify({status:"failed",provider_response:reason})
+  });
+ };
+ try{
+  const basic=btoa(`${ck}:${cs}`);
+  const tr=await fetch(`${host}/oauth/v1/generate?grant_type=client_credentials`,{headers:{Authorization:`Basic ${basic}`}});
+  const td=await tr.json();
+  if(!tr.ok||!td.access_token){await markFailed(td);return json({error:"Could not authenticate with Safaricom Daraja."},502);}
+  const ts=new Date().toISOString().replace(/[-:TZ.]/g,"").slice(0,14),pwd=btoa(`${short}${pass}${ts}`);
+  const cburl=(callback.endsWith("/")?callback.slice(0,-1):callback)+"?token="+encodeURIComponent(callbackToken);
+  const sr=await fetch(`${host}/mpesa/stkpush/v1/processrequest`,{
+   method:"POST",
+   headers:{Authorization:`Bearer ${td.access_token}`,"Content-Type":"application/json"},
+   body:JSON.stringify({BusinessShortCode:short,Password:pwd,Timestamp:ts,TransactionType:"CustomerPayBillOnline",Amount:amount,PartyA:Number(phone),PartyB:short,PhoneNumber:Number(phone),CallBackURL:cburl,AccountReference:String(order.order_number||order.id).slice(0,12),TransactionDesc:"RAMEX order payment"})
+  });
+  const stk=await sr.json();
+  if(!sr.ok||!stk.CheckoutRequestID){await markFailed(stk);return json({error:stk.errorMessage||stk.ResponseDescription||"Safaricom could not start the payment."},502);}
+  const update=await fetch(`${url}/rest/v1/payment_transactions?id=eq.${encodeURIComponent(reservation.id)}`,{
+   method:"PATCH",headers:{...adminHeaders,Prefer:"return=minimal"},
+   body:JSON.stringify({merchant_request_id:stk.MerchantRequestID,checkout_request_id:stk.CheckoutRequestID,status:"pending",provider_response:stk})
+  });
+  if(!update.ok)return json({error:"Safaricom started the payment but RAMEX could not finish saving its payment reference. Contact support before retrying."},500);
+  return json({message:"M-Pesa prompt sent. Enter your PIN on your phone to complete payment.",checkout_request_id:stk.CheckoutRequestID,order_id:order.id});
+ }catch(error){
+  await markFailed({error:error instanceof Error?error.message:"Unknown Daraja error"});
+  return json({error:"M-Pesa could not start the payment. Please try again."},502);
+ }
 });
