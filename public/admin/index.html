@@ -8,6 +8,14 @@
 @media(max-width:900px){.layout{grid-template-columns:1fr}aside{display:none}.stats{grid-template-columns:repeat(2,1fr)}.contentgrid{grid-template-columns:1fr}.main{padding-top:22px}.mobilebar{display:flex;gap:7px;overflow:auto;padding:10px;background:#fff;border-bottom:1px solid #e2edf6}.mobilebar .navbtn{white-space:nowrap;width:auto;margin:0;padding:9px 11px}.mobilebar .navbtn span{display:none}}
 @media(max-width:520px){.top{height:58px;padding:0 13px}.topright .pill{display:none}.stats{gap:9px}.stat{padding:13px}.stat strong{font-size:23px}.welcome{display:block}.welcome .btn{margin-top:14px}.main{padding-left:12px;padding-right:12px}.panel{padding:13px}.brand{font-size:14px}.brand small{font-size:8px}}
 </style>
+<style>
+.admin-form{display:grid;gap:13px;padding:4px 0}
+.admin-form label{display:grid;gap:6px;color:var(--muted,#64748b);font-size:13px;font-weight:600}
+.admin-form input,.admin-form select{width:100%;min-width:0;padding:11px 12px;border:1px solid var(--line,#dbe4ee);border-radius:9px;background:#fff;color:#172b43;font:inherit}
+.admin-form .formgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.admin-form .btn{justify-self:start}
+@media(max-width:650px){.admin-form .formgrid{grid-template-columns:1fr}}
+</style>
 </head>
 <body>
 <div class="shell">
