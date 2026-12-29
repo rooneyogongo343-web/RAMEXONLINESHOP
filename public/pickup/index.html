@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#eff8ff"><title>RAMEX Pickup Staff Portal</title>
+<style>
+:root{font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;color:#18324b;background:#f3f8fc}*{box-sizing:border-box}body{margin:0}.top{background:#fff;border-bottom:1px solid #e2edf6;padding:16px clamp(16px,4vw,42px);display:flex;justify-content:space-between;align-items:center;gap:12px;position:sticky;top:0}.brand{font-weight:900;color:#17466a;font-size:18px}.brand small{display:block;color:#7b9ab2;font-size:9px;letter-spacing:2px}.private{font-size:11px;background:#eaf6ff;color:#167fc0;border-radius:30px;padding:7px 11px;font-weight:800}.wrap{max-width:1100px;margin:30px auto;padding:0 16px 50px}.panel{background:#fff;border:1px solid #e1ebf3;border-radius:16px;padding:22px;margin-bottom:16px;box-shadow:0 5px 20px #244c6808}.login{max-width:430px;margin:8vh auto}.hrow{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}h1{font-size:25px;margin:5px 0 8px;color:#193e5e}h2{font-size:16px;margin:0 0 12px}.muted{font-size:12px;color:#7c94a8;line-height:1.6}.field{display:grid;gap:6px;margin:13px 0}.field label{font-size:11px;font-weight:800;color:#54728c}.field input,.field textarea{width:100%;padding:12px;border:1px solid #dbe7f0;border-radius:9px;font:inherit;color:#234b68}.btn{border:0;border-radius:9px;padding:11px 15px;background:#238fd0;color:#fff;font-weight:800;cursor:pointer}.btn.secondary{background:#eaf4fb;color:#2876a6}.btn.success{background:#e7f8ef;color:#20794c}.btn.warning{background:#fff5df;color:#956d13}.btn:disabled{opacity:.5;cursor:not-allowed}.error{color:#b94b44;font-size:12px;min-height:18px}.hidden{display:none!important}.station{font-size:12px;color:#52718a}.cards{display:grid;gap:13px}.order{border:1px solid #e4edf5;border-radius:12px;padding:16px}.order h3{font-size:15px;margin:0 0 6px}.meta{font-size:12px;color:#658098;line-height:1.6}.pill{display:inline-block;padding:5px 9px;border-radius:30px;background:#edf5fa;color:#58758c;font-size:10px;font-weight:800}.timeline{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0}.event{background:#eef7fd;border-radius:8px;padding:7px 9px;font-size:10px;color:#376b8b}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.notice{position:fixed;bottom:18px;right:18px;max-width:360px;background:#173d5e;color:#fff;padding:13px 16px;border-radius:10px;font-size:12px;box-shadow:0 10px 30px #173d5e30}
+</style>
+</head>
+<body>
+<header class="top"><div class="brand">RAMEX <small>PICKUP OPERATIONS</small></div><div class="hrow"><span class="private">PRIVATE STAFF PORTAL</span><button id="signout" class="btn secondary hidden">Sign out</button></div></header>
+<main class="wrap">
+<section id="loginPanel" class="panel login"><h1>Pickup staff sign in</h1><p class="muted">This portal is for RAMEX-registered pickup personnel only. Use the account invited by your station administrator.</p><form id="loginForm"><div class="field"><label>Email address</label><input id="email" type="email" autocomplete="username" required></div><div class="field"><label>Password</label><input id="password" type="password" autocomplete="current-password" required></div><button class="btn" id="loginButton">Sign in</button><div id="loginError" class="error"></div></form></section>
+<section id="invitePanel" class="panel hidden"><div class="eyebrow">STAFF REGISTRATION</div><h1>Activate pickup access</h1><p class="muted">Your account is signed in but has not been assigned to a pickup station. Enter the one-time invitation code provided by the RAMEX administrator.</p><form id="inviteForm"><div class="field"><label>One-time station invitation code</label><input id="inviteCode" required maxlength="40" autocomplete="off" placeholder="Enter invitation code"></div><button class="btn">Activate staff access</button><div id="inviteError" class="error"></div></form></section>
+<section id="dashboard" class="hidden"><div class="panel"><div class="hrow"><div><div class="private">REGISTERED PICKUP STAFF</div><h1 id="stationName">Pickup station</h1><div class="station" id="stationAddress"></div></div><button class="btn secondary" id="refresh">Refresh parcels</button></div><p class="muted">Record each parcel as received, ready for collection, and collected. For cash-on-delivery orders, the collected action confirms that cash has been received.</p></div><div class="panel"><div class="hrow"><h2>Parcels assigned to this station</h2><span class="pill" id="orderCount">0 orders</span></div><div id="orders" class="cards"><p class="muted">Loading assigned parcels…</p></div></div></section>
+</main>
+<div id="toast" class="notice hidden"></div>
+<script type="module">
+import {createClient} from 'https://esm.sh/@supabase/supabase-js@2.49.1';
+const URL='https://kwjoffbxwzufimnlndws.supabase.co';
+const KEY='sb_publishable_Wud-NXCnZnn6yY69TqW5jA_lDNGiNHf';
+const db=createClient(URL,KEY);
+const $=id=>document.getElementById(id);
+let user=null,staff=null;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const cash=n=>'KSh '+Number(n||0).toLocaleString('en-KE');
+function toast(s){$('toast').textContent=s;$('toast').classList.remove('hidden');setTimeout(()=>$('toast').classList.add('hidden'),3500);}
+function show(id){['loginPanel','invitePanel','dashboard'].forEach(x=>$(x).classList.toggle('hidden',x!==id));$('signout').classList.toggle('hidden',!user);}
+async function loadStaff(){
+ const r=await db.from('pickup_staff').select('id,user_id,station_id,is_active,pickup_stations(name,county,town,address,phone,is_active)').eq('user_id',user.id).eq('is_active',true).maybeSingle();
+ if(r.error){toast('Staff access check failed: '+r.error.message);show('loginPanel');return;}
+ if(!r.data||!r.data.pickup_stations?.is_active){staff=null;show('invitePanel');return;}
+ staff=r.data; $('stationName').textContent=staff.pickup_stations.name;
+ $('stationAddress').textContent=[staff.pickup_stations.address,staff.pickup_stations.town,staff.pickup_stations.county,staff.pickup_stations.phone].filter(Boolean).join(' · ');
+ show('dashboard');await loadOrders();
+}
+async function loadOrders(){
+ if(!staff)return;
+ $('orders').innerHTML='<p class="muted">Loading assigned parcels…</p>';
+ const r=await db.from('orders').select('id,order_number,recipient_name,phone,county,town,total_amount,payment_method,payment_status,order_status,created_at,order_items(product_name,quantity),pickup_events(event_type,notes,created_at)').eq('pickup_station_id',staff.station_id).eq('fulfilment_method','pickup').order('created_at',{ascending:false});
+ if(r.error){$('orders').innerHTML='<p class="error">Could not load parcels: '+esc(r.error.message)+'</p>';return;}
+ $('orderCount').textContent=r.data.length+' orders';
+ $('orders').innerHTML=r.data.length?r.data.map(o=>{
+  const events=o.pickup_events||[],has=t=>events.some(e=>e.event_type===t),cod=o.payment_method==='cash_on_delivery';
+  const actions=[];
+  if(!has('received'))actions.push('<button class="btn" data-event="received" data-order="'+o.id+'">Mark received</button>');
+  if(has('received')&&!has('ready'))actions.push('<button class="btn warning" data-event="ready" data-order="'+o.id+'">Ready for collection</button>');
+  if(has('ready')&&!has('collected'))actions.push('<button class="btn success" data-event="collected" data-order="'+o.id+'">'+(cod?'Confirm collection & cash received':'Confirm collected')+'</button>');
+  if(has('collected'))actions.push('<span class="pill">Collected</span>');
+  return '<article class="order"><div class="hrow"><div><h3>'+esc(o.order_number)+'</h3><div class="meta">'+esc(o.recipient_name)+' · '+esc(o.phone)+'</div></div><span class="pill">'+esc(o.payment_status)+' · '+esc(o.order_status)+'</span></div><p class="meta">'+(o.order_items||[]).map(x=>esc(x.product_name)+' × '+x.quantity).join('<br>')+'</p><div class="meta">Order total: <b>'+cash(o.total_amount)+'</b> · '+esc(o.town)+', '+esc(o.county)+'</div><div class="timeline">'+events.map(e=>'<span class="event">'+esc(e.event_type)+' · '+esc(new Date(e.created_at).toLocaleString('en-KE'))+'</span>').join('')+'</div><div class="actions">'+actions.join('')+'</div></article>';
+ }).join(''):'<div class="order"><p class="muted">No parcels have been assigned to this station yet.</p></div>';
+ document.querySelectorAll('[data-event]').forEach(b=>b.addEventListener('click',()=>recordEvent(b.dataset.order,b.dataset.event)));
+}
+async function recordEvent(orderId,eventType){
+ let notes='';
+ if(eventType==='collected'){if(!confirm('Confirm that the customer has collected this parcel? For cash-on-delivery, confirm that cash has been received.'))return;}
+ const {data,error}=await db.rpc('record_pickup_event',{p_order_id:orderId,p_event_type:eventType,p_notes:notes||null});
+ if(error){toast('Pickup update failed: '+error.message);return;}
+ toast(eventType==='collected'?'Collection recorded.':'Parcel status updated.');
+ await loadOrders();
+}
+$('loginForm').addEventListener('submit',async e=>{e.preventDefault();$('loginButton').disabled=true;$('loginError').textContent='';const {data,error}=await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});$('loginButton').disabled=false;if(error){$('loginError').textContent=error.message;return;}user=data.user;await loadStaff();});
+$('inviteForm').addEventListener('submit',async e=>{e.preventDefault();$('inviteError').textContent='';const {data,error}=await db.rpc('claim_pickup_staff_invite',{p_code:$('inviteCode').value.trim()});if(error){$('inviteError').textContent=error.message;return;}toast('Pickup staff access activated for '+(data.station_name||'your station')+'.');$('inviteCode').value='';await loadStaff();});
+$('refresh').addEventListener('click',loadOrders);
+$('signout').addEventListener('click',async()=>{await db.auth.signOut();user=null;staff=null;show('loginPanel');});
+db.auth.getSession().then(async({data})=>{if(data.session?.user){user=data.session.user;await loadStaff();}else show('loginPanel');});
+db.auth.onAuthStateChange(async(_event,session)=>{user=session?.user||null;if(user)await loadStaff();else{staff=null;show('loginPanel');}});
+</script>
+</body></html>
