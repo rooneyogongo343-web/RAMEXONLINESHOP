@@ -118,3 +118,5 @@
 .promo-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .discount-breakdown{display:grid;gap:7px;padding-top:9px;border-top:1px dashed #cbd8e6}
 .discount-breakdown>div{display:flex;justify-content:space-between;gap:12px;color:#246b4b;font-size:13px}
+
+.order-discounts{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0;padding:9px 11px;border-radius:9px;background:#f0f8f4;color:#216347;font-size:12px;font-weight:600}
