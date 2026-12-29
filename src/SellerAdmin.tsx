@@ -54,7 +54,7 @@ const SELLER_AGREEMENT = [
 'RAMEX may update marketplace operating policies and this agreement. Material changes will be communicated to affected sellers and may require renewed acceptance. By typing their full name and ticking the acceptance box when applying, the Seller confirms that they have read, understood and agree to this version of the Seller Agreement.',
 '',
 'This is a marketplace onboarding agreement draft and is not a substitute for independent legal advice. RAMEX should obtain Kenyan legal review before relying on it as a final contract.'
-].join('\\n');
+].join('\n');
 
 
 export default function SellerAdmin({onRequireAuth}:Props){
