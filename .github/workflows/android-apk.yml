@@ -28,7 +28,7 @@ jobs:
       - name: Build RAMEX web app
         env:
           VITE_SUPABASE_URL: https://kwjoffbxwzufimnlndws.supabase.co
-          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          VITE_SUPABASE_ANON_KEY: sb_publishable_Wud-NXCnZnn6yY69TqW5jA_lDNGiNHf
         run: npm run build
       - name: Generate Android project
         run: npx cap add android
