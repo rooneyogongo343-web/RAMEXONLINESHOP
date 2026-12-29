@@ -41,6 +41,41 @@ jobs:
         run: npm run build
       - name: Generate Android project
         run: npx cap add android
+      - name: Apply RAMEX Android branding
+        run: |
+          mkdir -p android/app/src/main/res/drawable
+          mkdir -p android/app/src/main/res/mipmap-anydpi-v26
+          mkdir -p android/app/src/main/res/values
+          cat > android/app/src/main/res/values/strings.xml <<'EOF'
+          <resources>
+              <string name="app_name">RAMEX Online Shop</string>
+              <string name="title_activity_main">RAMEX Online Shop</string>
+              <string name="package_name">ke.co.ramex.shop</string>
+              <string name="custom_url_scheme">ke.co.ramex.shop</string>
+          </resources>
+          EOF
+          cat > android/app/src/main/res/values/colors.xml <<'EOF'
+          <resources>
+              <color name="ramex_brand_blue">#147BC0</color>
+              <color name="splashscreen_background">#EAF6FF</color>
+          </resources>
+          EOF
+          cat > android/app/src/main/res/drawable/ramex_launcher_foreground.xml <<'EOF'
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="108dp" android:height="108dp"
+              android:viewportWidth="108" android:viewportHeight="108">
+              <path android:fillColor="#FFFFFF" android:pathData="M19,25 L27,25 L35,64 Q36,69 42,69 L78,69 L86,39 L33,39 L31,31 L91,31 L80,77 L41,77 Q30,77 27,66 Z"/>
+              <path android:fillColor="#FFFFFF" android:pathData="M44,84a6,6 0,1 0,0 12a6,6 0,1 0,0 -12"/>
+              <path android:fillColor="#FFFFFF" android:pathData="M75,84a6,6 0,1 0,0 12a6,6 0,1 0,0 -12"/>
+          </vector>
+          EOF
+          cat > android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml <<'EOF'
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@color/ramex_brand_blue"/>
+              <foreground android:drawable="@drawable/ramex_launcher_foreground"/>
+          </adaptive-icon>
+          EOF
+          cp android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
       - name: Sync web assets
         run: npx cap sync android
       - name: Build installable debug APK
