@@ -1,6 +1,13 @@
 name: Build RAMEX Android APK
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'package.json'
+      - 'capacitor.config.json'
+      - 'src/App.tsx'
+      - '.github/workflows/android-apk.yml'
   workflow_dispatch:
 
 permissions:
