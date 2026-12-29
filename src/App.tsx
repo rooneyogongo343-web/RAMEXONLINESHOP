@@ -422,12 +422,26 @@ export default function App() {
       setNotice(error.message);
     } else {
       const placed = Array.isArray(data) ? data[0] : data;
-      // Send the customer a receipt-style order confirmation. Email failure must never cancel checkout.
-      const { data: confirmationEmail, error: confirmationEmailError } = await supabase.functions.invoke('ramex-order-confirmation', {
-        body: { order_id: placed?.order_id }
-      });
-      if (confirmationEmailError || confirmationEmail?.error) {
-        console.warn('RAMEX order confirmation email was not sent:', confirmationEmailError?.message || confirmationEmail?.error);
+      // Automatically email the buyer as soon as checkout creates the order.
+      // Pass the active customer JWT explicitly so the Edge Function can authenticate the buyer.
+      const orderIdForReceipt = placed?.order_id || (placed as any)?.id;
+      const { data: activeSession } = await supabase.auth.getSession();
+      let confirmationEmail: any = null;
+      let confirmationEmailError: any = null;
+      if (orderIdForReceipt && activeSession.session?.access_token) {
+        const result = await supabase.functions.invoke('ramex-order-confirmation', {
+          body: { order_id: orderIdForReceipt },
+          headers: { Authorization: `Bearer ${activeSession.session.access_token}` }
+        });
+        confirmationEmail = result.data;
+        confirmationEmailError = result.error;
+      } else {
+        confirmationEmailError = new Error(!orderIdForReceipt ? 'The new order ID was not returned.' : 'Your customer session expired before the receipt email could be sent.');
+      }
+      if (confirmationEmailError || confirmationEmail?.error || !confirmationEmail?.ok) {
+        console.error('RAMEX automatic order confirmation email failed:', confirmationEmailError?.message || confirmationEmail?.error || 'No success response from email service.');
+      } else {
+        console.info('RAMEX automatic order confirmation email sent:', confirmationEmail.order_number);
       }
       if (fulfilmentMethod==='delivery'&&saveAddress && !selectedAddressId) {
         const {error:addressError} = await supabase.from('customer_addresses').insert({customer_id:user.id,recipient_name:delivery.name,phone:delivery.phone,county:delivery.county,town:delivery.town,estate:delivery.address,delivery_instructions:delivery.note||null,is_default:savedAddresses.length===0});
