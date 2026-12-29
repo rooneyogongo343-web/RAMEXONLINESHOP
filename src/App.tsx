@@ -477,7 +477,12 @@ export default function App() {
     setCheckoutBusy(false);
   };
 
-  if (window.location.pathname.replace(/\/+$/, '') === '/admin') return <SellerAdmin onRequireAuth={()=>{}} standalone />;
+  const route = window.location.pathname.replace(/\/+$/, '') || '/';
+  if (route === '/admin') return <SellerAdmin onRequireAuth={()=>{}} standalone />;
+  if (route === '/admin/pickup') return <PickupAdminPortal />;
+  if (route === '/seller') return <SellerAdmin onRequireAuth={()=>{}} sellerPortal />;
+  if (route === '/pickup-partner') return <PickupPartnerPortal />;
+  if (route === '/pickup-staff') return <PickupStaffPortal />;
 
   return <div className="site-shell">
     <div className="top-strip"><span>Welcome to RAMEX — your everyday marketplace</span><span className="top-right"><Truck size={14}/> Delivery across Kenya <span className="top-divider">|</span> Help Centre</span></div>
