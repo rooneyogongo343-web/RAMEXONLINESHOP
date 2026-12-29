@@ -31,6 +31,8 @@ jobs:
           VITE_SUPABASE_URL: https://kwjoffbxwzufimnlndws.supabase.co
           VITE_SUPABASE_ANON_KEY: sb_publishable_Wud-NXCnZnn6yY69TqW5jA_lDNGiNHf
         run: npm run build
+      - name: Configure SPA routes for GitHub Pages
+        run: cp ./dist/index.html ./dist/404.html
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
