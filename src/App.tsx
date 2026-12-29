@@ -399,12 +399,14 @@ export default function App() {
     if(fulfilmentMethod==='pickup'&&!selectedStation){setNotice('Choose an available RAMEX pickup station.');return;}
     setCheckoutBusy(true);
     const items = Object.entries(cart).map(([product_id,quantity])=>({product_id,quantity}));
+    const selectedOptions = products.filter(p=>cart[p.id]).map(p=>`${p.name}: ${selectedVariants[p.id]?.size || 'Size not selected'}, ${selectedVariants[p.id]?.colour || 'Colour not selected'}`).join(' | ');
+    const customerOrderNote = [delivery.note.trim(), selectedOptions ? 'ITEM OPTIONS: '+selectedOptions : ''].filter(Boolean).join(' · ');
     const orderCounty=fulfilmentMethod==='pickup'?selectedStation!.county:delivery.county;
     const orderTown=fulfilmentMethod==='pickup'?selectedStation!.town:delivery.town;
     const orderAddress=fulfilmentMethod==='pickup'?selectedStation!.address:delivery.address;
     const {data,error} = await supabase.rpc('place_order',{
       p_recipient_name:delivery.name,p_phone:delivery.phone,p_county:orderCounty,p_town:orderTown,
-      p_delivery_address:orderAddress,p_items:items,p_customer_note:delivery.note || null,p_payment_method:paymentMethod,p_discount_code:appliedPromo||null,p_voucher_code:appliedVoucher||null,
+      p_delivery_address:orderAddress,p_items:items,p_customer_note:customerOrderNote || null,p_payment_method:paymentMethod,p_discount_code:appliedPromo||null,p_voucher_code:appliedVoucher||null,
       p_fulfilment_method:fulfilmentMethod,p_pickup_station_id:fulfilmentMethod==='pickup'?pickupStationId:null
     });
     if (error) {
