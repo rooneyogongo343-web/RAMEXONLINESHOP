@@ -95,9 +95,9 @@ export default function App() {
     if (!supabase) return;
     try {
       let visitorKey = window.localStorage.getItem('ramex_visitor_key');
-      if (!visitorKey) { visitorKey = window.crypto?.randomUUID?.() || 'v-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2); window.localStorage.setItem('ramex_visitor_key', visitorKey); }
+      if (!visitorKey) { visitorKey = window.crypto?.randomUUID?.() || 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, ch => { const r=Math.random()*16|0; return (ch==='x'?r:(r&0x3|0x8)).toString(16); }); window.localStorage.setItem('ramex_visitor_key', visitorKey); }
       let referrerHost = '';
-      try { referrerHost = document.referrer ? new URL(document.referrer).hostname : ''; } catch { referrerHost = ''; }
+      try { const utm=new URLSearchParams(window.location.search).get('utm_source'); referrerHost = utm ? 'utm:'+utm.slice(0,80) : (document.referrer ? new URL(document.referrer).hostname : ''); } catch { referrerHost = ''; }
       void supabase.rpc('track_site_traffic_event', { p_visitor_key: visitorKey, p_event_type: 'page_view', p_page_path: window.location.pathname + window.location.search, p_referrer_host: referrerHost || null, p_product_id: null });
     } catch { /* Analytics must never interrupt shopping if browser storage is unavailable. */ }
   }, []);
