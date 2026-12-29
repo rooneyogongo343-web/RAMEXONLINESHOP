@@ -414,6 +414,8 @@ export default function App() {
     setCheckoutBusy(false);
   };
 
+  if (window.location.pathname.replace(/\\/+$/, '') === '/admin') return <SellerAdmin onRequireAuth={()=>{}} standalone />;
+
   return <div className="site-shell">
     <div className="top-strip"><span>Welcome to RAMEX — your everyday marketplace</span><span className="top-right"><Truck size={14}/> Delivery across Kenya <span className="top-divider">|</span> Help Centre</span></div>
     <header className="main-header">
