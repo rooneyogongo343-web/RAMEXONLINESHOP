@@ -63,6 +63,13 @@ jobs:
             APP_ID="$APP_ID" APP_NAME="$APP_NAME" node -e "const fs=require('fs');const p=JSON.parse(fs.readFileSync('capacitor.config.json','utf8'));p.appId=process.env.APP_ID;p.appName=process.env.APP_NAME;fs.writeFileSync('capacitor.config.json',JSON.stringify(p,null,2))"
             npx cap sync android
             sed -i -E "s/applicationId \"[^\"]+\"/applicationId \"$APP_ID\"/; s/namespace \"[^\"]+\"/namespace \"$APP_ID\"/" android/app/build.gradle
+            # Keep the native launcher Activity package aligned with the app ID/Gradle namespace.
+            MAIN_ACTIVITY="$(find android/app/src/main/java -name MainActivity.java -print -quit)"
+            if [[ -z "$MAIN_ACTIVITY" ]]; then echo "MainActivity.java not found"; exit 1; fi
+            MAIN_PACKAGE_DIR="android/app/src/main/java/${APP_ID//.//}"
+            mkdir -p "$MAIN_PACKAGE_DIR"
+            sed -i "s/^package .*/package $APP_ID;/" "$MAIN_ACTIVITY"
+            mv "$MAIN_ACTIVITY" "$MAIN_PACKAGE_DIR/MainActivity.java"
             mkdir -p android/app/src/main/res/drawable android/app/src/main/res/mipmap-anydpi-v26 android/app/src/main/res/values
             printf '<resources>\n<string name="app_name">%s</string>\n<string name="title_activity_main">%s</string>\n<string name="package_name">%s</string>\n<string name="custom_url_scheme">%s</string>\n</resources>\n' "$APP_NAME" "$APP_NAME" "$APP_ID" "$APP_ID" > android/app/src/main/res/values/strings.xml
             case "$MODE" in
