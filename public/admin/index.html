@@ -38,6 +38,7 @@
 <div class="panel"><div class="panelhead"><h2>Active and past promocodes</h2><span class="muted" id="promoCount"></span></div><div id="promoTable" class="empty">Loading promotions…</div></div>
 <div class="panel"><div class="panelhead"><h2>Gift voucher register</h2><span class="muted" id="voucherCount"></span></div><div id="voucherTable" class="empty">Loading vouchers…</div></div>
 <div class="panel"><div class="panelhead"><h2>Voucher redemption history</h2><span class="muted" id="redemptionCount"></span></div><div id="redemptionTable" class="empty">Loading redemptions…</div></div>
+<div class="panel"><div class="panelhead"><h2>Promocode redemption history</h2><span class="muted" id="promoRedemptionCount"></span></div><div id="promoRedemptionTable" class="empty">Loading promocode redemptions…</div></div>
 </section>
 </main></div>
 </div><div id="toast" class="notice hidden"></div>
@@ -74,7 +75,7 @@ $('recoveryForm').addEventListener('submit',async e=>{
   if(error){$('recoveryError').textContent='Password update failed: '+error.message;return;}
   await db.auth.signOut();clearRecoveryLink();$('recoveryForm').classList.add('hidden');$('loginForm').classList.remove('hidden');$('loginError').textContent='Password updated. Sign in with your new password.';
 });
-const state={user:null,sellers:[],products:[],orders:[],payments:[],promotions:[],vouchers:[],voucherRedemptions:[]};
+const state={user:null,sellers:[],products:[],orders:[],payments:[],promotions:[],vouchers:[],voucherRedemptions:[],promoRedemptions:[]};
 const money=n=>'KSh '+Number(n||0).toLocaleString('en-KE',{maximumFractionDigits:2});
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const toast=msg=>{const el=$('toast');el.textContent=msg;el.classList.remove('hidden');setTimeout(()=>el.classList.add('hidden'),3500)};
@@ -95,13 +96,14 @@ async function loadSection(which){
  if(which==='orders'){const r=await db.from('orders').select('id,order_number,recipient_name,phone,county,town,total_amount,payment_status,order_status,payment_method,created_at').order('created_at',{ascending:false});if(r.error)return toast('Order load failed: '+r.error.message);state.orders=r.data||[];renderOrders();}
  if(which==='payments'){const r=await db.from('payment_transactions').select('id,order_id,provider,amount,phone,status,mpesa_receipt,tx_ref,provider_transaction_id,created_at').order('created_at',{ascending:false});if(r.error)return toast('Payment load failed: '+r.error.message);state.payments=r.data||[];renderPayments();}
  if(which==='promotions'){
-   const [p,v,vr]=await Promise.all([
+   const [p,v,vr,dr]=await Promise.all([
      db.from('discount_codes').select('id,code,discount_type,discount_value,minimum_order,max_uses,uses_count,starts_at,expires_at,is_active,created_at').order('created_at',{ascending:false}),
      db.from('gift_vouchers').select('id,code,initial_value,balance,status,starts_at,expires_at,note,created_at').order('created_at',{ascending:false}),
-     db.from('gift_voucher_redemptions').select('id,code:voucher_id,order_id,customer_id,amount,created_at,orders(order_number)').order('created_at',{ascending:false}).limit(100)
+     db.from('gift_voucher_redemptions').select('id,voucher_id,order_id,customer_id,amount,created_at,gift_vouchers(code),orders(order_number)').order('created_at',{ascending:false}).limit(100),
+     db.from('discount_code_redemptions').select('id,discount_code_id,order_id,customer_id,amount,created_at,discount_codes(code),orders(order_number)').order('created_at',{ascending:false}).limit(100)
    ]);
-   if(p.error||v.error||vr.error)return toast('Promotions load failed: '+(p.error?.message||v.error?.message||vr.error?.message));
-   state.promotions=p.data||[];state.vouchers=v.data||[];state.voucherRedemptions=vr.data||[];renderPromotions();
+   if(p.error||v.error||vr.error||dr.error)return toast('Promotions load failed: '+(p.error?.message||v.error?.message||vr.error?.message||dr.error?.message));
+   state.promotions=p.data||[];state.vouchers=v.data||[];state.voucherRedemptions=vr.data||[];state.promoRedemptions=dr.data||[];renderPromotions();
  }
  renderOverview();
 }
@@ -157,8 +159,12 @@ function renderPromotions(){
  ])):'<div class="empty">No gift vouchers issued yet.</div>';
  $('redemptionCount').textContent=state.voucherRedemptions.length+' records';
  $('redemptionTable').innerHTML=state.voucherRedemptions.length?table(['Voucher ID','Order','Customer','Amount','Redeemed'],state.voucherRedemptions.map(x=>[
-  esc(x.code),esc(x.orders?.order_number||x.order_id),esc(x.customer_id),money(x.amount),esc(new Date(x.created_at).toLocaleString('en-KE'))
+  esc(x.gift_vouchers?.code||x.voucher_id),esc(x.orders?.order_number||x.order_id),esc(x.customer_id),money(x.amount),esc(new Date(x.created_at).toLocaleString('en-KE'))
  ])):'<div class="empty">No voucher redemptions yet.</div>';
+ $('promoRedemptionCount').textContent=state.promoRedemptions.length+' records';
+ $('promoRedemptionTable').innerHTML=state.promoRedemptions.length?table(['Promocode','Order','Customer','Discount','Redeemed'],state.promoRedemptions.map(x=>[
+  esc(x.discount_codes?.code||x.discount_code_id),esc(x.orders?.order_number||x.order_id),esc(x.customer_id),money(x.amount),esc(new Date(x.created_at).toLocaleString('en-KE'))
+ ])):'<div class="empty">No promocode redemptions yet.</div>';
  document.querySelectorAll('[data-promo-toggle]').forEach(b=>b.addEventListener('click',async()=>{const active=b.dataset.active==='true';const {error}=await db.from('discount_codes').update({is_active:!active}).eq('id',b.dataset.promoToggle);if(error)return toast('Promocode update failed: '+error.message);toast('Promocode '+(active?'deactivated':'activated')+'.');await loadSection('promotions');}));
  document.querySelectorAll('[data-voucher-cancel]').forEach(b=>b.addEventListener('click',async()=>{if(!confirm('Cancel this voucher? Any remaining balance will no longer be redeemable.'))return;const {error}=await db.from('gift_vouchers').update({status:'cancelled'}).eq('id',b.dataset.voucherCancel);if(error)return toast('Voucher cancellation failed: '+error.message);toast('Voucher cancelled.');await loadSection('promotions');}));
 }
