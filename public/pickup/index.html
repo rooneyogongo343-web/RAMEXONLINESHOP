@@ -57,7 +57,7 @@ async function recordEvent(orderId,eventType){
   if(!confirm('Confirm that the customer has collected this parcel? For cash-on-delivery, confirm that cash has been received.'))return;
   phoneLast4=prompt('For security, enter the last four digits of the customer phone number shown on the order.');
   if(phoneLast4===null)return;
-  phoneLast4=phoneLast4.replace(/\\D/g,'').slice(-4);
+  phoneLast4=phoneLast4.replace(/\D/g,'').slice(-4);
  }
  const {data,error}=await db.rpc('record_pickup_event',{p_order_id:orderId,p_event_type:eventType,p_phone_last4:phoneLast4,p_notes:null});
  if(error){toast('Pickup update failed: '+error.message);return;}
