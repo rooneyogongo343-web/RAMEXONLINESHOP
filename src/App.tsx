@@ -422,6 +422,13 @@ export default function App() {
       setNotice(error.message);
     } else {
       const placed = Array.isArray(data) ? data[0] : data;
+      // Send the customer a receipt-style order confirmation. Email failure must never cancel checkout.
+      const { data: confirmationEmail, error: confirmationEmailError } = await supabase.functions.invoke('ramex-order-confirmation', {
+        body: { order_id: placed?.order_id }
+      });
+      if (confirmationEmailError || confirmationEmail?.error) {
+        console.warn('RAMEX order confirmation email was not sent:', confirmationEmailError?.message || confirmationEmail?.error);
+      }
       if (fulfilmentMethod==='delivery'&&saveAddress && !selectedAddressId) {
         const {error:addressError} = await supabase.from('customer_addresses').insert({customer_id:user.id,recipient_name:delivery.name,phone:delivery.phone,county:delivery.county,town:delivery.town,estate:delivery.address,delivery_instructions:delivery.note||null,is_default:savedAddresses.length===0});
         if (addressError) setNotice('Order created, but address could not be saved: '+addressError.message);
