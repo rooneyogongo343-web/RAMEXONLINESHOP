@@ -16,6 +16,7 @@ create index if not exists orders_voucher_idx
 
 drop policy if exists voucher_redemptions_admin_read on public.gift_voucher_redemptions;
 drop policy if exists voucher_redemptions_customer_read on public.gift_voucher_redemptions;
+drop policy if exists voucher_redemptions_customer_or_admin_read on public.gift_voucher_redemptions;
 create policy voucher_redemptions_customer_or_admin_read
   on public.gift_voucher_redemptions
   for select to authenticated
