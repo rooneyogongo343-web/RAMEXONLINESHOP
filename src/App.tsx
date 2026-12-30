@@ -211,7 +211,7 @@ export default function App() {
   };
   useEffect(() => {
     if (!products.length) return;
-    const pathMatch = window.location.pathname.match(/\\/products\\/[^/]*-([0-9a-f-]{36})\\/?$/i);
+    const pathMatch = window.location.pathname.match(/\/products\/[^/]*-([0-9a-f-]{36})\/?$/i);
     const productId = pathMatch?.[1] || new URLSearchParams(window.location.search).get('product');
     if (!productId) return;
     const sharedProduct = products.find(product => product.id === productId && fashionCategory(product) !== null);
