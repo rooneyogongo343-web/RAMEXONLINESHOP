@@ -189,11 +189,8 @@ export default function App() {
   useEffect(()=>{setDiscountPreview(null);setAppliedPromo('');setAppliedVoucher('');},[cartTotal]);
   const scrollToProducts = () => document.getElementById('shop')?.scrollIntoView({behavior:'smooth'});
   const shareProduct = async (product:Product) => {
-    const url = new URL(window.location.href);
-    url.search = '';
-    url.searchParams.set('product', product.id);
-    url.hash = 'shop';
-    const shareUrl = url.toString();
+    const slug = (product.name || 'product').normalize('NFKD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'product';
+    const shareUrl = window.location.origin + '/products/' + slug + '-' + product.id + '/';
     try {
       if (navigator.share) {
         await navigator.share({title:product.name,text:'Check out '+product.name+' on RAMEX Online Shop.',url:shareUrl});
@@ -214,11 +211,21 @@ export default function App() {
   };
   useEffect(() => {
     if (!products.length) return;
-    const productId = new URLSearchParams(window.location.search).get('product');
+    const pathMatch = window.location.pathname.match(/\\/products\\/[^/]*-([0-9a-f-]{36})\\/?$/i);
+    const productId = pathMatch?.[1] || new URLSearchParams(window.location.search).get('product');
     if (!productId) return;
     const sharedProduct = products.find(product => product.id === productId && fashionCategory(product) !== null);
     if (!sharedProduct) return;
     setSearch(sharedProduct.name);
+    document.title = sharedProduct.name + ' | RAMEX Online Shop Kenya';
+    const description = sharedProduct.description || ('Shop ' + sharedProduct.name + ' on RAMEX Online Shop in Kenya.');
+    let descriptionTag = document.querySelector('meta[name="description"]');
+    if (!descriptionTag) {
+      descriptionTag = document.createElement('meta');
+      descriptionTag.setAttribute('name', 'description');
+      document.head.appendChild(descriptionTag);
+    }
+    descriptionTag.setAttribute('content', description.slice(0, 300));
     window.setTimeout(() => document.getElementById('shop')?.scrollIntoView({behavior:'smooth'}), 150);
   }, [products]);
   const add = (id: string) => { const product=products.find(p=>p.id===id); if(!product)return; const variant=selectedVariants[id]; if(!variant?.size||!variant?.colour){setNotice('Choose your size and colour before adding this item.');return;} if((cart[id]||0)>=Math.min(20,product.stock_quantity)){setNotice('You have added all available stock for this product.');return;} setCart(c => ({...c,[id]:Math.min(20,product.stock_quantity,(c[id]||0)+1)}));
