@@ -422,8 +422,21 @@ export default function App() {
       setNotice(error.message);
     } else {
       const placed = Array.isArray(data) ? data[0] : data;
-      // Order-created database trigger sends the receipt automatically.
-      // Do not send from the browser as well, to prevent duplicate receipts.
+      // Send the initial receipt directly after the order RPC succeeds.
+      // The email function is idempotent, so a retry will not send duplicates.
+      const receiptOrderId = placed?.order_id || placed?.id;
+      if (receiptOrderId) {
+        const { error: receiptError } = await supabase.functions.invoke('ramex-order-confirmation', {
+          body: { order_id: receiptOrderId }
+        });
+        if (receiptError) {
+          console.error('RAMEX order receipt email failed:', receiptError);
+        } else {
+          console.info('RAMEX order receipt email request accepted:', receiptOrderId);
+        }
+      } else {
+        console.error('RAMEX order receipt email skipped: order ID missing from place_order response', placed);
+      }
       if (fulfilmentMethod==='delivery'&&saveAddress && !selectedAddressId) {
         const {error:addressError} = await supabase.from('customer_addresses').insert({customer_id:user.id,recipient_name:delivery.name,phone:delivery.phone,county:delivery.county,town:delivery.town,estate:delivery.address,delivery_instructions:delivery.note||null,is_default:savedAddresses.length===0});
         if (addressError) setNotice('Order created, but address could not be saved: '+addressError.message);
