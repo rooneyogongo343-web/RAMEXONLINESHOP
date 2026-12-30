@@ -30,7 +30,7 @@ jobs:
         env:
           VITE_SUPABASE_URL: https://kwjoffbxwzufimnlndws.supabase.co
           VITE_SUPABASE_ANON_KEY: sb_publishable_Wud-NXCnZnn6yY69TqW5jA_lDNGiNHf
-        run: npm run build
+        run: |\n          npm run build\n          node scripts/generate-product-seo.mjs
       - name: Configure SPA routes for GitHub Pages
         run: cp ./dist/index.html ./dist/404.html
       - name: Upload Pages artifact
