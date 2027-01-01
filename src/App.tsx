@@ -26,7 +26,6 @@ export default function App() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [category, setCategory] = useState('All Products');
   const [cart, setCart] = useState<Record<string, number>>(() => { try { return JSON.parse(window.localStorage.getItem('ramex_cart') || '{}') as Record<string, number>; } catch { return {}; } });
-  const [selectedVariants, setSelectedVariants] = useState<Record<string,{size:string;colour:string}>>(() => { try { return JSON.parse(window.localStorage.getItem('ramex_variants') || '{}') as Record<string,{size:string;colour:string}>; } catch { return {}; } });
   const [cartOpen, setCartOpen] = useState(false);
   const [mobileMenu, setMobileMenu] = useState(false);
   const [notice, setNotice] = useState('');
@@ -112,9 +111,6 @@ export default function App() {
   useEffect(() => {
     window.localStorage.setItem('ramex_cart', JSON.stringify(cart));
   }, [cart]);
-  useEffect(() => {
-    window.localStorage.setItem('ramex_variants', JSON.stringify(selectedVariants));
-  }, [selectedVariants]);
 
   useEffect(() => {
     if (!notice) return;
