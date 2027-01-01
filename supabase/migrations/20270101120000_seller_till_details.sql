@@ -22,7 +22,7 @@ set search_path = public
 as $$
 declare
   v_profile public.supplier_profiles;
-  v_number text := regexp_replace(coalesce(p_till_number, ''), '\\s+', '', 'g');
+  v_number text := coalesce(p_till_number, '');
   v_name text := btrim(coalesce(p_till_account_name, ''));
 begin
   if auth.uid() is null then
