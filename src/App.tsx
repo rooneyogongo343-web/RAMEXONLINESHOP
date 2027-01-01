@@ -445,7 +445,10 @@ export default function App() {
   };
 
   const appMode = import.meta.env.VITE_APP_MODE || 'shop';
-  const route = appMode === 'seller' ? '/seller' : appMode === 'pickup-staff' ? '/pickup-staff' : appMode === 'pickup-partner' ? '/pickup-partner' : appMode === 'admin' ? '/admin' : (window.location.pathname.replace(/\/+$/, '') || '/');
+  const requestedPath = window.location.pathname.replace(/\/+$/, '') || '/';
+  // Explicit operational routes must win over a bundled portal mode. Otherwise an admin-mode build
+  // rewrites /admin/pickup to /admin and the pickup management screen can never render.
+  const route = requestedPath === '/admin/pickup' ? requestedPath : appMode === 'seller' ? '/seller' : appMode === 'pickup-staff' ? '/pickup-staff' : appMode === 'pickup-partner' ? '/pickup-partner' : appMode === 'admin' ? '/admin' : requestedPath;
   if (route === '/admin') return <SellerAdmin onRequireAuth={()=>{}} standalone />;
   if (route === '/admin/pickup') return <PickupAdminPortal />;
   if (route === '/seller') return <SellerAdmin onRequireAuth={()=>{}} sellerPortal />;
