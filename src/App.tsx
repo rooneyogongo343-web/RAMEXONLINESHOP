@@ -119,17 +119,7 @@ export default function App() {
     return () => subscription.unsubscribe();
   }, [loadProducts]);
 
-  useEffect(() => {
-    if (!supabase) return;
-    let active = true;
-    supabase.from('ramex_campaigns').select('discount_percent').eq('id','christmas_flash_sale').maybeSingle()
-      .then(({data,error}) => {
-        if (!active) return;
-        setFlashSalePercent(error ? 0 : Number(data?.discount_percent || 0));
-      });
-    return () => { active = false; };
-  }, []);
-
+  // Christmas flash sale expired; keep seasonal discounts disabled until a new campaign is approved.
 
   useEffect(() => {
     if (!supabase) return;
