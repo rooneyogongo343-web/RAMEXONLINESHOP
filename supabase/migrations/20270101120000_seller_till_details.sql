@@ -11,14 +11,17 @@ alter table public.supplier_profiles
   add constraint supplier_profiles_till_verification_status_check
   check (till_verification_status in ('not_provided','pending_verification','verified','rejected'));
 
-create or replace function public.save_seller_till_details(
+-- Keep privileged database logic outside the exposed public API schema.
+create schema if not exists private;
+
+create or replace function private.save_seller_till_details(
   p_till_number text,
   p_till_account_name text
 )
 returns public.supplier_profiles
 language plpgsql
 security definer
-set search_path = public
+set search_path = ''
 as $$
 declare
   v_profile public.supplier_profiles;
@@ -48,6 +51,23 @@ begin
   end if;
   return v_profile;
 end;
+$$;
+
+revoke all on function private.save_seller_till_details(text,text) from public, anon;
+grant usage on schema private to authenticated;
+grant execute on function private.save_seller_till_details(text,text) to authenticated;
+
+-- Public RPC is invoker-rights only; it delegates to the narrowly scoped helper.
+create or replace function public.save_seller_till_details(
+  p_till_number text,
+  p_till_account_name text
+)
+returns public.supplier_profiles
+language sql
+security invoker
+set search_path = ''
+as $$
+  select private.save_seller_till_details(p_till_number, p_till_account_name);
 $$;
 
 revoke all on function public.save_seller_till_details(text,text) from public, anon;
