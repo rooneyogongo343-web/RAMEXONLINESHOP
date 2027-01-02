@@ -101,7 +101,7 @@ export default function App() {
     const { data: categoryData } = await supabase.from('categories').select('name').eq('is_active',true).order('name');
     if (categoryData?.length) setCategoryNames(categoryData.map(row => row.name));
     const { data, error } = await supabase.from('products')
-      .select('id,name,category_id,price,compare_at_price,stock_quantity,image_urls,description,is_featured,categories(name)')
+      .select('id,name,category_id,price,compare_at_price,stock_quantity,image_urls,description,is_featured,category:categories(name)')
       .eq('status','approved').gt('stock_quantity',0).order('is_featured',{ascending:false}).order('created_at',{ascending:false});
     if (error) setNotice('Could not load the product catalogue. Please refresh in a moment.');
     else setProducts((data || []) as unknown as Product[]);
